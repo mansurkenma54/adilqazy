@@ -1,14 +1,15 @@
-# AdilQazy
+# SealScore
 
 **Olympiad results that anyone can check.** Works are sealed in Zcash before judging, a future Zcash
 block picks the jury, judges score codes instead of names, and corrections stay next to the old score.
 
 Category: **III. Records & Verification**. Built for Zcash Build Weekend Kazakhstan 2026.
 
-**Two ways to check it quickly:** `npm run simulate` opens the whole app without Zcash, and
-`bash deploy/check.sh examples/testnet-olympiad.json` verifies a real finished olympiad from the Zcash testnet.
+**Three ways to check it quickly:** open https://sealscore.vercel.app, run the whole app without Zcash with
+`npm run simulate`, or let
+`bash deploy/check.sh examples/testnet-olympiad.json` verify a real finished olympiad from the Zcash testnet.
 
-![The home page: the ornament is drawn from the hash of the text](docs/home.png)
+![SealScore checks three places from the testnet olympiad](docs/design/home-1440.png)
 
 ## Team
 
@@ -18,7 +19,7 @@ Category: **III. Records & Verification**. Built for Zcash Build Weekend Kazakhs
 
 In a school or university olympiad, participants have to trust the organiser on four things: that
 the work which was judged is the work they handed in, that the jury was not chosen for someone, that
-scores were not changed afterwards, and that judges did not know the names. AdilQazy turns the first three
+scores were not changed afterwards, and that judges did not know the names. SealScore turns the first three
 into checks and makes the fourth harder to break: judges get codes, but the server still knows the names.
 
 1. **Submit.** The browser hashes the file and seals it. The participant keeps a receipt. A work can be sealed
@@ -118,7 +119,9 @@ npm run contest -- finish          # end appeals and publish the result
 npm run contest -- new             # start the next contest
 ```
 
-Its judges are simulated too. Participants see their scores and can appeal on the page of their work.
+Its judges are simulated too. Participants see their scores and can appeal on the page of their work. Save the receipt and keep the private
+code separately. To return in a new tab, choose **Submit a work**, then **Open my receipt** and enter the code.
+Older receipt links still work.
 
 ## Testing
 
@@ -146,8 +149,8 @@ npm run check:testnet              # seals two files on the testnet, needs coins
 Expected: four lines starting with `OK`, usually after the next block. It gives up after 15 minutes.
 
 By hand, with `npm run simulate`: open **Try it**, hand in the work, close submissions, score the works, open
-the scores, send the appeal, open the result. The panel beside the standings, or above them on a phone, says *Everything matches*. Each
-button under *Now try to cheat* changes it to *Cheating found* and names the failed check.
+the scores, send the appeal, open the result. The panel above the standings, on both desktop and mobile, says *Everything matches*. Each
+of the eight buttons under *Now try to cheat* changes it to *Cheating found* and names the failed check.
 
 The tests cover complete contests, 32 ways of cheating that must be caught, among them an organiser who signs the false
 record with the real contest key, a judge who never opens
@@ -169,19 +172,19 @@ the scores, a crash while sending, a lost reply, a chain reorganisation and an e
 
 ## Demo
 
-Simulated version, nothing to install: **https://adilqazy.vercel.app**
+**https://sealscore.vercel.app** (simulated blocks; the Results page shows the testnet olympiad)
 
 <!-- TODO: video -->
 
 1. Open **Try it**, hand in a work, take a judge's seat, appeal, then press the buttons that cheat.
 2. Open **Results** to see an olympiad whose records are on the Zcash testnet.
 
-![Results of an olympiad recomputed in the browser](docs/results.png)
+![Results of an olympiad recomputed in the browser](docs/design/results-1440.png)
 
 ## What was made when, and by whom
 
-- Design decisions, code and texts were written with an AI assistant, Claude by Anthropic, directed and
-  checked by the team.
+- Design decisions, code and texts were written with AI assistants, directed and checked by the team: Claude by
+  Anthropic for the protocol and the app, Codex by OpenAI for the current look of the site and the logo.
 - Ready-made: zecd by zecrocks, Node.js, and Caddy on the server. All code in this repository is our own.
 - The idea builds on earlier work: random juries in [Kleros](https://kleros.io) and sealed scores in
   [ChainJudge](https://github.com/SakthiQ/blockchain-project). New here is the whole path of an olympiad, with

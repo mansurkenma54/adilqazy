@@ -29,7 +29,7 @@ const options = env.CHAIN === 'simulation' ? await simulation() : await onZcash(
 const host = env.HOST ?? '127.0.0.1';
 const app = createApp({ ...options, trustProxy: env.TRUST_PROXY === '1' });
 let port = Number(env.PORT ?? 3000);
-app.on('listening', () => console.log(`AdilQazy (${options.world.chain.network}) is ready. Open http://${host}:${port}`));
+app.on('listening', () => console.log(`SealScore (${options.world.chain.network}) is ready. Open http://${host}:${port}`));
 app.on('error', (error) => {
   if (error.code !== 'EADDRINUSE') throw error;
   if (env.PORT || port >= 3020) {

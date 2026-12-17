@@ -1,10 +1,23 @@
 // What a dishonest organiser might do to finished results. Each trick edits a copy.
 
+import { computeResult, drawCodes } from '/core/index.js';
+
 export function computeTricks({ bundle }) {
   const tricks = {
-    score({ bundle: b }) {
-      const row = b.ballots.flatMap((x) => x.scores).find((s) => s.values.some((v) => v < 7));
-      row.values[row.values.findIndex((v) => v < 7)] = 7;
+    /** Raises a work near the top to 7 in every ballot and recounts the places, so the table looks consistent. */
+    async score({ bundle: b }) {
+      const order = [b.result[2], ...b.result.toReversed()].filter(Boolean);
+      const open = (c) => c.before === c.final && c.final < 7;
+      const row = order.find((r) => r.criteria.some(open));
+      const criterion = row.criteria.findIndex(open);
+      const codes = await drawCodes({
+        secret: b.secret, judges: b.judges.map((j) => j.id), entryIds: b.entries.map((e) => e.id),
+      });
+      for (const ballot of b.ballots) {
+        const score = ballot.scores.find((s) => s.code === codes[ballot.judge][row.entry]);
+        if (score) score.values[criterion] = 7;
+      }
+      b.result = computeResult({ ...b, codes });
     },
     names({ bundle: b }) {
       const first = b.authors.find((a) => a.entry === b.result[0].entry);

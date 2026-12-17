@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks a finished contest from nothing but the file downloaded from the site and the
-# Zcash testnet. It creates its own wallet that can only view, and never contacts AdilQazy.
+# Zcash testnet. It creates its own wallet that can only view, and never contacts SealScore.
 # Needs Linux, Node 24 and zecd.
-# Usage: bash deploy/check.sh adilqazy-results.json [adilqazy-receipt.json]
+# Usage: bash deploy/check.sh sealscore-results.json [sealscore-receipt.json]
 set -euo pipefail
 umask 077
 ZECD=${ZECD:-/opt/zecd/zecd}

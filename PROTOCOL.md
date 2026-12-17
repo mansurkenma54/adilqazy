@@ -1,4 +1,4 @@
-# The AdilQazy protocol, version ADIL1
+# The SealScore protocol, version ADIL1
 
 Anyone can run a contest or write a verifier from this page. The reference code is in
 [packages/core/src](packages/core/src) and uses only WebCrypto.

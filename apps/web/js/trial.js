@@ -7,7 +7,7 @@ import { lang, t } from './i18n.js';
 import { ornament } from './ornament.js';
 import { resultsView } from './results.js';
 import { appealBox, scoreTable } from './scores.js';
-import { action, field, keepDraft } from './ui.js';
+import { action, field, icon, keepDraft, message } from './ui.js';
 
 const load = () => { try { return JSON.parse(sessionStorage.getItem('trial')); } catch { return null; } };
 const save = (state) => { try { sessionStorage.setItem('trial', JSON.stringify(state)); } catch { /* kept in memory only */ } };
@@ -35,7 +35,7 @@ export async function trial({ refresh, onLeave }) {
   } catch (error) {
     if (error.message !== 'trial-over') throw error;
     forget();
-    return intro(refresh);
+    return intro(refresh, true);
   }
   const step = contest.stage === 'judging' && state.ballot ? 2 : STEP[contest.stage];
   const page = {
@@ -43,20 +43,27 @@ export async function trial({ refresh, onLeave }) {
     appeals: appealPage, finished: resultPage,
   }[contest.stage];
   if (!page) { forget(); return intro(refresh); }
+  const role = t.roleNames[[0, 1, 1, 0, 2][step]];
+  const next = step === 0 && state.token ? t.afterClose : t.steps[step + 1] ?? t.finalStep;
   return [
-    h('div.trial-top', h('p.hint', t.simulated),
-      h('button.link', { type: 'button', onclick: () => { forget(); refresh(true); } }, t.restart)),
-    h('ol.steps', t.steps.map((name, i) => h(`li${i < step ? '.past' : ''}`, { 'aria-current': i === step ? 'step' : undefined }, name))),
+    h('div.trial-top', h('div', h('strong', t.roleStep(role, step + 1)),
+      h('p.hint', t.next, ' → ', next)),
+    h('ol.steps', { 'aria-hidden': 'true' }, t.steps.map((_, i) => h(i <= step ? 'li.current' : 'li'))),
+    h('button.link', { type: 'button', onclick: () => { forget(); refresh(true); } }, t.restart)),
     ...await page(contest, () => refresh(true)),
   ];
 }
 
-const intro = (refresh) => [h('section.narrow', h('h1', t.trialTitle), h('p.lead', t.trialIntro), h('p', t.simulated),
-  button(t.start, t.starting, async () => {
-    state = { id: (await api.startTrial(lang)).id };
-    save(state);
-    refresh(true);
-  }))];
+const intro = (refresh, expired = false) => [h('section.intro.two',
+  h('div.stack', expired && h('p.error', { role: 'alert' }, t.trialLost),
+    h('h1', t.trialTitle), h('p.lead', t.trialIntro), h('p.hint', t.simulated),
+    h('div.actions', button(t.start, t.starting, async () => {
+      state = { id: (await api.startTrial(lang)).id };
+      save(state);
+      refresh(true);
+    }), h('span.duration', icon('time'), t.duration))),
+  h('div.paper.roles', icon('clip'), h('ol', t.roleNames.map((name, i) => h('li',
+    h('span.role-number', i + 1), h('div', h('h2', name), h('p', t.roleTexts[i])))))))];
 
 async function workPage(contest, next) {
   const solution = h('textarea.sheet', { id: 'solution', value: t.trialSample, rows: 6, required: true, maxLength: 4000, 'aria-describedby': 'solution-hint' });
@@ -76,27 +83,33 @@ async function workPage(contest, next) {
     keep({ token });
     next();
   });
-  return [h('section.two',
-    h('div.sheet.task', h('h2', t.taskTitle), h('p', contest.task[lang]),
+  return [h('h1', t.submitTitle), h('section.two',
+    h('div.sheet.paper.stack.task', h('h2', t.taskTitle), h('p', contest.task[lang]),
       h('h3', t.criteria), h('ul', contest.rules.criteria.map((c) => h('li', c.name[lang])))),
-    keepDraft(h('form', { onsubmit: send }, h('h1', t.submitTitle),
+    keepDraft(h('form.paper', { onsubmit: send },
       field('solution', t.trialWork, t.trialWorkHint, solution), field('name', t.name, t.guestNameHint, name),
       field('region', t.region, t.regionHint, region), error, submit), `work-${state.id}`))];
 }
 
 async function sealedPage(contest, next) {
   const { receipt } = await api.mine(state.token);
-  return [h('section.receipt', h('div.receipt-ornament', ornament(receipt.fileHash)),
-    h('div.receipt-words', h('h1', t.sealedTitle), h('p.lead', t.sealedText), h('p', t.noCode),
+  return [h('section.receipt.paper.sealed', h('div.receipt-ornament', ornament(receipt.fileHash)),
+    h('div.stack', h('h1', t.sealedTitle), h('p.lead', t.sealedText), h('p.hint', t.noCode),
       button(t.close, t.closing, async () => { keep({ seat: (await api.closeTrial()).seat }); next(); })))];
 }
 
 async function judgePage(contest, next) {
   const desk = await api.desk(state.seat);
+  if (!desk.works.length) return message(t.judgeDesk, t.noContest, h('a.link', { href: '#/' }, t.back));
   const error = h('p.error', { role: 'alert' });
   const submit = h('button.button', { type: 'submit' }, t.sealScores);
-  const forward = h('button.button', { type: 'button', onclick: () => { open(current + 1); tabList.scrollIntoView(); } }, t.nextWork);
-  let current = 0;
+  const forward = h('button.button', { type: 'button', onclick: () => {
+    open(current + 1);
+    tabs[current].focus();
+    tabList.scrollIntoView();
+  } }, t.nextWork);
+  let current = state.current ?? 0;
+  const count = h('p.hint', { role: 'status' });
 
   const cards = desk.works.map((work) => {
     const rows = desk.criteria.map((c, i) => {
@@ -109,20 +122,24 @@ async function judgePage(contest, next) {
         h('div', h('label', { htmlFor: score.id }, t.score), score),
         h('div', h('label', { htmlFor: reason.id }, t.reason), reason, missing)) };
     });
-    return { ...work, rows, node: h('article', h('h3', t.workCode(work.code)), h('p.sheet.solution', work.text), rows.map((r) => r.node)) };
+    return { ...work, rows, node: h('article.two', h('div.sheet.paper.stack', h('h3', t.workCode(work.code)), h('p.solution', work.text)), h('div.stack', rows.map((r) => r.node))) };
   });
-  const tabs = cards.map((card, i) => h('button.link', { type: 'button', onclick: () => open(i) }, t.workCode(card.code)));
+  const tabs = cards.map((card, i) => h('button.tab', { type: 'button', onclick: () => open(i) }, card.code));
   const tabList = h('p.tabs', tabs);
   const ready = (card) => card.rows.every((r) => r.reason.value.trim());
 
   function mark() {
+    count.textContent = t.progress(cards.filter(ready).length, cards.length);
     tabs.forEach((tab, i) => {
-      tab.className = `link${ready(cards[i]) ? ' ready' : ''}`;
+      tab.setAttribute('aria-label', t.workCode(cards[i].code) + (ready(cards[i]) ? ' — ' + t.ready : ''));
+      tab.replaceChildren(cards[i].code);
+      if (ready(cards[i])) tab.append(icon('check'), h('span.sr', t.ready));
       if (i === current) tab.setAttribute('aria-current', 'step'); else tab.removeAttribute('aria-current');
     });
   }
   function open(index) {
     current = index;
+    state.current = index;
     cards.forEach((card, i) => { card.node.hidden = i !== index; });
     forward.hidden = index === cards.length - 1;
     submit.hidden = !forward.hidden;
@@ -148,23 +165,26 @@ async function judgePage(contest, next) {
     keep({ ballot: { scores, nonce } });
     next();
   });
-  const form = keepDraft(h('form.desk', { onsubmit: send, noValidate: true }, h('h2', t.seatTitle(judgeName(desk.name))),
-    h('p', t.seatText), h('p.hint', t.reasonHint), tabList, cards.map((c) => c.node), error,
+  const form = keepDraft(h('form.desk.paper', { onsubmit: send, noValidate: true }, h('h2', t.seatTitle(judgeName(desk.name))),
+    h('p.hint', t.seatText, ' ', t.reasonHint), h('div.row', tabList, count), cards.map((c) => c.node), error,
     h('p.actions', forward, submit)), `desk-${state.id}`);
   open(0);
-  return [h('section.draw', h('h1', t.drawTitle(desk.jurySize, contest.judgeCount)),
-    h('p.lead', t.drawText(contest.draw.height)), h('p.hint.long', contest.draw.blockHash)), form];
+  // Seat identities are private until results. Only the selected count is public here.
+  const seats = Array.from({ length: contest.judgeCount }, (_, i) => h(i < desk.jurySize ? 'li.picked' : 'li'));
+  return [h('section.draw', h('div.stack', h('h1', t.drawTitle(desk.jurySize, contest.judgeCount)),
+    h('p', t.drawText(contest.draw.height)), h('p.hint', contest.draw.blockHash)),
+  h('ol.seats', { 'aria-hidden': 'true' }, seats)), form];
 }
 
-const openPage = async (contest, next) => [h('section.narrow', h('h1', t.ballotTitle), h('p.lead', t.ballotText),
+const openPage = async (contest, next) => [h('section.paper.stack.message', h('div.ballot', icon('file'), t.sealedBallot), h('h1', t.ballotTitle), h('p.lead', t.ballotText),
   button(t.open, t.opening, async () => { await api.openBallot(state.seat, state.ballot); next(); }))];
 
 async function appealPage(contest, next) {
   const view = await api.mine(state.token);
   const done = view.scores.criteria.some((c) => c.correction);
-  return [h('section.two',
-    h('div.stack', h('h1', t.scoresTitle), h('p', t.scoresText), scoreTable(view)),
-    h('div.stack', appealBox(view, state.token, next, t.appealSample),
+  return [h('h1', t.scoresTitle), h('section.two',
+    h('div.paper.stack', h('p', t.scoresText), scoreTable(view)),
+    h('div.paper.stack', appealBox(view, state.token, next, t.appealSample),
       button(t.finish, t.finishing, async () => { await api.finishTrial(); next(); }, done ? '' : '.quiet')))];
 }
 

@@ -54,7 +54,7 @@ export class Contests {
       judgeKeys[judge.id] = signer.privateKey;
     }
     const rules = {
-      title: { en: 'AdilQazy demo olympiad', ru: 'Демонстрационная олимпиада AdilQazy' },
+      title: { en: 'SealScore demo olympiad', ru: 'Демонстрационная олимпиада SealScore' },
       jurySize: 8, perEntry: 3, minBallots: 2, drawDelay: 2, judgingHours: 48,
       criteria: [
         { name: { en: 'Idea', ru: 'Идея' }, weight: 2 },
@@ -484,10 +484,11 @@ export class Contests {
   /** Finds one record by its 256-bit seal, so it cannot be used to list or count works. */
   async find(value) {
     need(HEX32.test(value ?? ''), 'bad-seal');
-    const match = (await this.chain.memos()).find((r) => {
-      const record = parseMemo(r.memo);
-      return record?.type === 'ENTRY' && record.seal === value;
-    });
-    return { record: match ?? null };
+    const entries = (await this.chain.memos()).map((record) => ({ record, ...parseMemo(record.memo) }))
+      .filter((r) => r.type === 'ENTRY');
+    const mine = entries.find((r) => r.seal === value);
+    if (!mine) return { records: [] };
+    // Every seal of the same work, so the participant notices if theirs was replaced.
+    return { records: entries.filter((r) => r.contest === mine.contest && r.entry === mine.entry).map((r) => r.record) };
   }
 }

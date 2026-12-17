@@ -41,7 +41,7 @@ export async function createMemo(type, contest, values, privateKey) {
   return memo;
 }
 
-/** Returns null for anything that is not a well-formed AdilQazy record. */
+/** Returns null for anything that is not a well-formed record. */
 export function parseMemo(memo) {
   if (typeof memo !== 'string' || memo.length > MAX_MEMO_BYTES) return null;
   const parts = memo.replace(/\0+$/, '').split(' ');

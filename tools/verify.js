@@ -1,7 +1,7 @@
-// Checks a finished contest without the AdilQazy server. You need two things:
+// Checks a finished contest without the SealScore server. You need two things:
 //   - the opened data downloaded from the site,
 //   - your own zecd with the contest's viewing key. deploy/check.sh creates one for you.
-// Usage: npm run verify -- adilqazy-results.json [adilqazy-receipt.json]
+// Usage: npm run verify -- sealscore-results.json [sealscore-receipt.json]
 // With a receipt it also checks that this participant's work is in the result.
 
 import { readFile } from 'node:fs/promises';

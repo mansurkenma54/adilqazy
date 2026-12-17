@@ -89,7 +89,7 @@ The draw used block 4756172, `000065cb3f003d7a116fa7a27ec69f8cf9f965278df6196f3e
 | 4756185 | 1 RESULT | `f32af109cb893142597df36f7126f486fa35f42bfe0157126c1488c02ba10f67` |
 
 It was then checked with `npm run verify` against a **separate, newly created zecd** that had only the
-viewing key and never contacted the AdilQazy server: all 9 checks passed. The same data with one
+viewing key and never contacted the SealScore server: all 9 checks passed. The same data with one
 score changed failed, as it should.
 
 ## An olympiad in its own mailbox, 17 December 2026

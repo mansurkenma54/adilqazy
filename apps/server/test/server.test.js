@@ -66,11 +66,18 @@ describe('HTTP API', () => {
     await world.settle();
     const mine = await (await fetch(`${base}/api/entries/mine`, { headers: { authorization: `Bearer ${token}` } })).json();
     assert.equal(mine.record.status, 'mined');
-    const { record } = await find(mine.receipt.seal);
+    const { records: [record] } = await find(mine.receipt.seal);
     const good = await verifyReceipt({ receipt: mine.receipt, file, records: [record] });
     assert.deepEqual([good.ok, good.height], [true, mine.record.height]);
     const bad = await verifyReceipt({ receipt: mine.receipt, file: utf8('my solution.'), records: [record] });
     assert.equal(bad.reason, 'changed');
+
+    // Another seal for the same work reaches the participant too. Without the contest key it changes nothing.
+    const { mailbox } = world.store.get('SELECT mailbox FROM contests');
+    await world.chain.send([record.memo.replace(mine.receipt.seal, 'f'.repeat(64))], mailbox);
+    const { records } = await find(mine.receipt.seal);
+    assert.equal(records.length, 2);
+    assert.equal((await verifyReceipt({ receipt: mine.receipt, file, records })).ok, true);
 
     const entry = world.store.get('SELECT id FROM entries WHERE seal = ?', mine.receipt.seal);
     assert.ok(!JSON.stringify(mine).includes(entry.id), 'internal id leaked to the participant');
@@ -101,7 +108,7 @@ describe('HTTP API', () => {
   it('never tells the public how many works there are, or their names', async () => {
     const text = JSON.stringify(await status());
     assert.ok(!text.includes('ENTRY') && !text.includes('Team Test'));
-    assert.equal((await find('b'.repeat(64))).record, null);
+    assert.deepEqual((await find('b'.repeat(64))).records, []);
     assert.equal((await fetch(`${base}/api/entries/mine`)).status, 404);
   });
 

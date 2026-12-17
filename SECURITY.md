@@ -1,6 +1,6 @@
 # Security and privacy
 
-AdilQazy is a testnet prototype and has had no independent review.
+SealScore is a testnet prototype and has had no independent review.
 
 ## What a dishonest person could try
 
@@ -41,4 +41,4 @@ and may publish a code instead of a name.
   but does not set up a firewall.
 - Files, names and hidden contest data (draw secret, scores, keys of simulated judges) are encrypted in the database with AES-256-GCM. Hashes, seals,
   file types and the signed records are not encrypted. The key is in `app.env`, so this protects a copied database, not a fully compromised server.
-- A participant's access token is kept only in their link, and for the trial in the browser tab. The server stores its hash.
+- The browser keeps the participant’s access token in the current tab. Save the private code separately to return later. Older private links still work. The server stores the token hash.

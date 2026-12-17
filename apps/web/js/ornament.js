@@ -2,7 +2,7 @@
 // fingerprints by eye. It is a picture of the hash; the real check is always exact.
 
 const SIZE = 6; // cells in one quarter, mirrored into a 12 x 12 carpet
-const COLORS = ['#1b1f6b', '#1b1f6b', '#1b1f6b', '#b81a35'];
+const COLORS = ['#1b1f6b', '#1b1f6b', '#1b1f6b', '#3c418b'];
 
 // Shapes fill a 1 x 1 cell whose first corner is at 0,0.
 const SHAPES = [
