@@ -145,7 +145,9 @@ the scores, a crash while sending, a lost reply, a chain reorganisation and an e
 
 ## Demo
 
-<!-- TODO: site, video -->
+Simulated version, nothing to install: **https://adilqazy.vercel.app**
+
+<!-- TODO: video -->
 
 1. Open **Try it**, hand in a work, take a judge's seat, appeal, then press the buttons that cheat.
 2. Open **Results** to see an olympiad whose records are on the Zcash testnet.

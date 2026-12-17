@@ -146,3 +146,10 @@ pre { margin: 0; padding: .8rem 1rem; background: var(--paper); overflow-x: auto
   .receipt-ornament { width: min(100%, 14rem); }
   .network { margin-left: 0; order: 5; width: 100%; }
 }
+
+@media (max-width: 40rem) {
+  .top { display: grid; grid-template-columns: 1fr auto; gap: .6rem 1rem; }
+  .top > button { grid-area: 1 / 2; }
+  .top > nav { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.75rem; }
+  .top > span, .top > p { grid-column: 1 / -1; margin: 0; }
+}
