@@ -16,18 +16,14 @@ async function onZcash() {
   });
   const file = env.DATABASE ?? fileURLToPath(new URL('../../../data/adilqazy.sqlite', import.meta.url));
   const world = new World({ store: new Store(file, env.DATA_KEY), chain });
-  if (!world.contests.latest('live')) await world.contests.create({ kind: 'live' });
-  if (!world.contests.latest('recorded')) {
-    // Plays itself from the first record to the result, so visitors can check a finished contest.
-    await world.contests.create({ kind: 'recorded' });
-  }
   world.start(4000);
-  return { world };
+  const example = JSON.parse(readFileSync(new URL('../../../examples/testnet-olympiad.json', import.meta.url), 'utf8'));
+  return { world, example };
 }
 
 const options = env.CHAIN === 'simulation' ? await simulation() : await onZcash();
 const host = env.HOST ?? '127.0.0.1';
-const app = createApp({ ...options, trustProxy: env.TRUST_PROXY === '1' });
+const app = createApp({ ...options, trustProxy: env.TRUST_PROXY === '1', createCode: env.CREATE_CODE });
 let port = Number(env.PORT ?? 3000);
 app.on('listening', () => console.log(`SealScore (${options.world.chain.network}) is ready. Open http://${host}:${port}`));
 app.on('error', (error) => {

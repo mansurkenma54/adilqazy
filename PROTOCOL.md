@@ -49,9 +49,11 @@ receipt of that work fails.
 ## Rules
 
 The sealed rules contain `title`, `criteria` (`name`, `weight`), `jurySize`, `perEntry`, `minBallots`, `drawDelay`
-and `judgingHours`. They are invalid unless weights are whole numbers from 1, `drawDelay` is at least 1,
+and `judgingHours`. Olympiads made since v2 also seal `groups` (the regions or classes a judge may not judge)
+and `practice`: `true` means program judges and sample works took part, and the result must be shown as practice.
+A registry of up to 12 judges works whole; in a larger one `jurySize` is two thirds, so nobody knows the jury in advance. They are invalid unless weights are whole numbers from 1, `drawDelay` is at least 1,
 `perEntry <= jurySize <= number of judges`, `minBallots` is more than half of `perEntry`, and every judge has their own
-id and key.
+id and key. Each judge's key pair is made in the judge's browser; only the public key is in `RULES`.
 
 ## The draw
 

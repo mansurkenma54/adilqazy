@@ -1,762 +1,646 @@
 {
   "network": "testnet",
-  "viewing": {
-    "key": "uviewtest1cex7jpe8rjpfydwqhdgr5cu63uktk8sejfmkv8njqhst5vxtjyrd5uveum0f9elrztgalelqsd7laucm6c59prfxq092makalyyg5sw3awf8cm4teqlxayqw6cgs8esf3vhqmsxf2gmt47d5vl93x07h953whzgqv7hlwtzfv6qu24phke26exzext6sw9g07jjp4crrvj235gyj9xwp7kgzhvvkxpeeqgz7carxrweuf9h3aphh7sr8yz6xqlp3t2f2hlhdhrkearvjg4et6s6fttl8pkehjehyrh3scqak5ymkfysefedjqskd298r6k8j9fe76gtlp62uz5l4c2p827vdt05egs52dz682muf2f4lpywnus33xwrwjqguph2sxxfanefxwvwmfv802efp9vtumfg847ujwa3q59z30hkra540wlkn3sp684vrg8wa5wepnsn3qq2tdky60fe423drme64mmzhpu9pvnfugg2vtu2hjzus",
-    "birthday": 4756378
-  },
-  "blockHash": "00000d4a985c8c97b54daa1174aaecc7a06ae487b628a3c693acefab6c453772",
   "bundle": {
-    "contestKey": "BO1I5pmPxI65bp9GsU77kuIlLtDkpC_7EJwLDx2RLvk63cjQULXdDhhgghcAo8caZjVmCHoHXYpD1K4BDwZ_-zw",
+    "contestKey": "BPATFrIDwIq78sgbnuW556iYdybqudcA0EXxCgvGiYNmB9756OyDoswQR_jBevBuYahMQ-znxn10QL00hl7GdmI",
     "rules": {
-      "title": {
-        "en": "AdilQazy demo olympiad",
-        "ru": "Демонстрационная олимпиада AdilQazy"
-      },
-      "jurySize": 8,
-      "perEntry": 3,
-      "minBallots": 2,
-      "drawDelay": 2,
-      "judgingHours": 48,
+      "title": "Учебная олимпиада по математике",
       "criteria": [
         {
-          "name": {
-            "en": "Idea",
-            "ru": "Идея"
-          },
+          "name": "Идея решения",
           "weight": 2
         },
         {
-          "name": {
-            "en": "Proof",
-            "ru": "Доказательство"
-          },
+          "name": "Полное доказательство",
           "weight": 3
         }
-      ]
+      ],
+      "groups": [
+        "Астана",
+        "Алматы",
+        "Шымкент",
+        "Абайская область",
+        "Акмолинская область",
+        "Актюбинская область",
+        "Алматинская область",
+        "Атырауская область",
+        "Восточно-Казахстанская область",
+        "Жамбылская область",
+        "Жетысуская область",
+        "Западно-Казахстанская область",
+        "Карагандинская область",
+        "Костанайская область",
+        "Кызылординская область",
+        "Мангистауская область",
+        "Павлодарская область",
+        "Северо-Казахстанская область",
+        "Туркестанская область",
+        "Улытауская область"
+      ],
+      "practice": true,
+      "perEntry": 3,
+      "minBallots": 2,
+      "drawDelay": 2,
+      "jurySize": 8,
+      "judgingHours": 48
     },
     "judges": [
       {
-        "id": "b7281985",
-        "name": "Judge 1",
-        "org": "Organisation 1",
-        "region": "Almaty",
-        "publicKey": "BFS_XHmVLDgcs86-AfWzVwlun0VK8_MBpABpgpwQMJgEP1-fL4UkV7i7Rb7jxr_223T6Q0MZ4gER8AkDUm5cImU"
+        "id": "117c6964",
+        "name": "Живой судья",
+        "org": "Команда SealScore",
+        "region": "Алматы",
+        "publicKey": "BDk2RvsrHTN6XQNONw5ABdepAsOCQsHKo5sUsEO9EL73KzHlgv2xsnj9rJ_AfTDqJfJc3wdE9R3sw8sxx9vapAU"
       },
       {
-        "id": "7d4d1df3",
-        "name": "Judge 2",
-        "org": "Organisation 2",
-        "region": "Astana",
-        "publicKey": "BAv88FWCHxSlZ4iMF_CJ8D5hwNmt70DlggsBO8NsdAb8W0-m3h13uFbnUSSdoVZBtACSxi7keHYjqyCUZpVxeKM"
+        "id": "25f4950a",
+        "name": "Учебный судья 2",
+        "org": "Учебная школа 2",
+        "region": "",
+        "publicKey": "BFgU-YE_pizROQktvAbHIH7HRD9WkB9lgXMQJhQYTbyyZlj8IGcReKbC9JdzJ3eXFk9W3JCh9kpuZ4doCKKMAyc"
       },
       {
-        "id": "69f3a8bc",
-        "name": "Judge 3",
-        "org": "Organisation 3",
-        "region": "Shymkent",
-        "publicKey": "BOkZEvmFy3jV1xUOH0XtBCztbHPS0qRD-E27--WaNHW2no3YVXPCb_jB_1YUizN_0_EVnqI4WUjkxpT6r6TJPf4"
+        "id": "a21de4b1",
+        "name": "Учебный судья 3",
+        "org": "Учебная школа 3",
+        "region": "",
+        "publicKey": "BOJal_F_wEUENwHidCfnTjU_vTxhDHsI5s5YiCqBzfbA1DzgIxQ1jzUzxOf76sZc8gCEnLplgfe8OJU9QocrXf4"
       },
       {
-        "id": "4534a29b",
-        "name": "Judge 4",
-        "org": "Organisation 4",
-        "region": "Aktau",
-        "publicKey": "BG_cTp2mfEl_RUW4Wcl0tvDHczVTHVyJBOrQ0r5z5SkUEDn3d5GO4kryAFrVOE_Gzp_VGlLJnicmwD2n8ci4D3c"
+        "id": "ba50df7a",
+        "name": "Учебный судья 4",
+        "org": "Учебная школа 4",
+        "region": "",
+        "publicKey": "BMAHJ4xV2GPqUN3lt1A8zyvEPWZSzuId55ASsSHUdh-_Q6Z9uNBNNo2PRnw2zpICn5DmdY4OXmJh6ruvBCVEpyQ"
       },
       {
-        "id": "4868983d",
-        "name": "Judge 5",
-        "org": "Organisation 5",
-        "region": "Almaty",
-        "publicKey": "BI1P33gXTUh8ICQ1-t2-v2jO-LENLMbfcQcnOhN9usoeQ7r4JlD8d-M2abEXlgoWNH7ywZpwNoOHM05TXOrqgV8"
+        "id": "e96d14e2",
+        "name": "Учебный судья 5",
+        "org": "Учебная школа 5",
+        "region": "",
+        "publicKey": "BPt38vZXBPJmnuvW9CkjHcohOUuLQqUmaeJtsCsRDmWTGpaAp23x8Hmam7CNQ7hHjCTBLCekuR6prsil1sXXDNM"
       },
       {
-        "id": "bfd23f27",
-        "name": "Judge 6",
-        "org": "Organisation 6",
-        "region": "Astana",
-        "publicKey": "BNK2YVqYUPk255pZWgGVM5z7DfZcgFNMRhn-prMGp3TSFqET1JZa0RSPoOYNKu__6juZzGa5lKMawlI8JKBGgps"
+        "id": "a6aa567c",
+        "name": "Учебный судья 6",
+        "org": "Учебная школа 6",
+        "region": "",
+        "publicKey": "BLUE6Nu-1oJGPp0eRLHhpmDIpsd7VX3RHAUja9RZWD_hbzrWRL8pdXPMOtWb6Y74-DqsT2BRfncAW9-PSZOizos"
       },
       {
-        "id": "a945cb82",
-        "name": "Judge 7",
-        "org": "Organisation 7",
-        "region": "Shymkent",
-        "publicKey": "BLq14WuNatYOXMb08rz09BMg4fOcnRcHFP--nS71TSYugmFbbELE6ZDvn7n0ye0VKLG7Jm4WIaPiUX9PO0kn4vE"
+        "id": "2f70c5de",
+        "name": "Учебный судья 7",
+        "org": "Учебная школа 7",
+        "region": "",
+        "publicKey": "BHic2nByRmR45ilUCaBDWiSsBW1iEX7fTcQ1BxV2Js-3kVB5U3KLTSXqVxkYox21DzlZIS9ufoT5zpkV_KIdKYg"
       },
       {
-        "id": "bfb8947f",
-        "name": "Judge 8",
-        "org": "Organisation 8",
-        "region": "Aktau",
-        "publicKey": "BOr0Q2yUGqvNGHdLT_248cPEDFeqBWa2RdLH9cGPJBXNLUVlrfp-cBTk0NiHw0P-Qx-QV-N6rC4lZw1olS3-jmE"
-      },
-      {
-        "id": "a280a8ac",
-        "name": "Judge 9",
-        "org": "Organisation 9",
-        "region": "Almaty",
-        "publicKey": "BBXAvOzHiWWKDqTgRO_AlsZRlkuRxFGSfjXS-GdEwoLldwTR7rjn5jrhhgy7OGiGjni6D-dvuxlTh4335G_LEo0"
-      },
-      {
-        "id": "521ec8fe",
-        "name": "Judge 10",
-        "org": "Organisation 10",
-        "region": "Astana",
-        "publicKey": "BGlWl7ZQAZEtuSx-xo0a1w44PTsDODd1XeIyYLmEEtDCSyAgXBPi_6GOkXzTSL5K0PoA8sbWfQQpy5moSKsK3dI"
-      },
-      {
-        "id": "0d07449c",
-        "name": "Judge 11",
-        "org": "Organisation 1",
-        "region": "Shymkent",
-        "publicKey": "BLwUmmaqSk8rIzqKKSlbpMKaP5R26UY4I2h0zJqKsgqkasw0Jyceic_D1YhW4DQHHHShvqziQg6VG4ncN_-iZOE"
-      },
-      {
-        "id": "d25d4952",
-        "name": "Judge 12",
-        "org": "Organisation 2",
-        "region": "Aktau",
-        "publicKey": "BMoOu_e_JFkJZdFlDO-h9-sgIAAjKSatJnrpHwnQJmrZc4Y_bgAx_dcJs20F1XBMDMgSK933JEuyo9Yj4zzsEZo"
-      },
-      {
-        "id": "f014e51b",
-        "name": "Judge 13",
-        "org": "Organisation 3",
-        "region": "Almaty",
-        "publicKey": "BJZd9w0Vz735jxKIQod7--st7WaWrlBhkKcOAiEQ2PisadO6EzXrEiYHVGj7VmbriBIHSickzw4ruU6X8mUYjWQ"
-      },
-      {
-        "id": "58b978d5",
-        "name": "Judge 14",
-        "org": "Organisation 4",
-        "region": "Astana",
-        "publicKey": "BGs3R-n2NhLzb5vmOFutMy3pbuMR9HjIU6kYAcKu_m2rhi4etlzmuMKmeajmy6bOHO37UUnVMVsxIhFwBlp0IvE"
-      },
-      {
-        "id": "6b384869",
-        "name": "Judge 15",
-        "org": "Organisation 5",
-        "region": "Shymkent",
-        "publicKey": "BDwF8FeoF7ScKXoqZeXB3dySIHk5-8PjA1pmxO9xgfNu51EwDjxChPw-gBtYDawoOLOI8db-o38FRLe4goCUf0c"
-      },
-      {
-        "id": "846858f7",
-        "name": "Judge 16",
-        "org": "Organisation 6",
-        "region": "Aktau",
-        "publicKey": "BLhqnE4u9bF3YoZe6PJXbxpLj5dfzdF-6VKjdg8_SBfkGCOUhmBcHkXaDEJWFarsaO9noMfn4Hi9y7s2msJY1Uw"
-      },
-      {
-        "id": "3801f34c",
-        "name": "Judge 17",
-        "org": "Organisation 7",
-        "region": "Almaty",
-        "publicKey": "BCNG5Yd1Rl-WiEUyGXRIYnheOJdVTkVzvjvlHh-JTgvj_NqELRBbMG3M-T6ZqKuGicWUNA-K0_hYH0LD7nFFf9M"
-      },
-      {
-        "id": "57a63ce9",
-        "name": "Judge 18",
-        "org": "Organisation 8",
-        "region": "Astana",
-        "publicKey": "BP7mWtTS_0JUZWWuaIoVLym8zIJ3w8_30vEzmdY0iWtVxaDyYttXNNqE3CyXAWeWmAYNStVreac94IChrwUkUuM"
-      },
-      {
-        "id": "131d48c3",
-        "name": "Judge 19",
-        "org": "Organisation 9",
-        "region": "Shymkent",
-        "publicKey": "BJko4hsacA1e_n9SB2-PtzaTvM52oBTAmwvQFk11eWK7sNdnwgQLV3bHpNSrPFRHIE1otD7z0kvKynJ3EwG25oY"
-      },
-      {
-        "id": "8acbe527",
-        "name": "Judge 20",
-        "org": "Organisation 10",
-        "region": "Aktau",
-        "publicKey": "BPPDOiL5liLF9zolXo11AWtPTOzISAXec_gKq4gqIXtF6HO5XY7DICtihGDEj63q52kqAyyAD8parj1mcqpVZQ4"
-      },
-      {
-        "id": "442cbb42",
-        "name": "Judge 21",
-        "org": "Organisation 1",
-        "region": "Almaty",
-        "publicKey": "BHN7A-pQ1BeVyEh62GCD4FlWr1P-hDII2rRk9rOWWkwRzfiTcEpUQRIwuGSVC-WMJB4U57fxjOZ4lkZxMTsV1gQ"
-      },
-      {
-        "id": "9de695ff",
-        "name": "Judge 22",
-        "org": "Organisation 2",
-        "region": "Astana",
-        "publicKey": "BCCQYEXXOZDGAwjDX8seuQOWcnHn2eBUHTyLDcGOPAUkd2TiSt8qd_JxNHQl3yiQSpTA-bFlfheutDaqq7ZPqFw"
-      },
-      {
-        "id": "9361b927",
-        "name": "Judge 23",
-        "org": "Organisation 3",
-        "region": "Shymkent",
-        "publicKey": "BBd_SvNZRrKQzrQmpqQB0eyQv21CjKVExW1-Y69w6C_rv-eZW9xy44ZXraB6hYhvGrWgVRfiM3KveKXj_3pU2dA"
-      },
-      {
-        "id": "34a196aa",
-        "name": "Judge 24",
-        "org": "Organisation 4",
-        "region": "Aktau",
-        "publicKey": "BDxcmc4t5SZbA5hp0noPIvCqRB0pWq8LsKCn44E2glsw3fKXo12oS-i4r2Qgk6h1vasdjc6n6yb80a3Agv_pCP8"
-      },
-      {
-        "id": "2139229e",
-        "name": "Judge 25",
-        "org": "Organisation 5",
-        "region": "Almaty",
-        "publicKey": "BBmBfUeiH-IWE2zpJACqvwIUaXOqmr5g8razq6fExPWsLNlWU2sUTPD9xnwPgZG0Kgy3ydjUyudbjQ5-nhC_ot4"
-      },
-      {
-        "id": "1265ce25",
-        "name": "Judge 26",
-        "org": "Organisation 6",
-        "region": "Astana",
-        "publicKey": "BO4t4OW76PXy-Xw15uPSFMMT4vI31b4EJIZBDxA1hCCOoDBrvWJuKY8hpumhi36SDlnnTQnhMdITiRo46j184rU"
-      },
-      {
-        "id": "e7b2350c",
-        "name": "Judge 27",
-        "org": "Organisation 7",
-        "region": "Shymkent",
-        "publicKey": "BMcEMq1bFdsP8DZGL1T2lcvQpMrT5tpYD_B5VVgKVKvEbKP-By6rBS9H7-jAixC8AWu7fVOyGpJ6svbjgQMJvIk"
-      },
-      {
-        "id": "5925866a",
-        "name": "Judge 28",
-        "org": "Organisation 8",
-        "region": "Aktau",
-        "publicKey": "BJ2z-isbb5tb7tJXLkFN4CqhHSyo0l3T06NcovItNmVqneP1YuGzhhz9ZA2t7f5xLzPLsFcEHFdJ0gMGMOXeIeE"
-      },
-      {
-        "id": "73266ca1",
-        "name": "Judge 29",
-        "org": "Organisation 9",
-        "region": "Almaty",
-        "publicKey": "BGQkMKwPdlnPnL2JwJYGRl1UPOn1iyxMUsiazowe07Q_YZ7kXj6g7rL2qdbXEg9gBJpt7t71NHzBA45GwSXOpVU"
-      },
-      {
-        "id": "bf75ec6c",
-        "name": "Judge 30",
-        "org": "Organisation 10",
-        "region": "Astana",
-        "publicKey": "BEIe--SjmeoffaTVGSbiOmbZjmINDRG4b7YbHj9NTjtzhmP6q5FNtZ10CTaiwTCxFPj4bo2wsKU1dru62E3NzF4"
+        "id": "c2c68d49",
+        "name": "Учебный судья 8",
+        "org": "Учебная школа 8",
+        "region": "",
+        "publicKey": "BMVAl_aPYwyUqPV9dvMFvcx4-BbpmA3fG532CERIqu6HKv6kVdRI8DtufPVmu-aAyE3z_HKNTYKIYp-FV7-fwiY"
       }
     ],
-    "secret": "33ee0b3c46ad1a604414d9677942756ec7ce444c3f6274dc81a32bba692266bf",
-    "secretNonce": "65a46e9d7d53f4e6cefc65e781816d95103096f400ab74f0f652a39ea73de619",
+    "secret": "20d508de814f79284dd7323938fcd8e448cccbf798d44ed50a7d42a32d8b3c5b",
+    "secretNonce": "253a32ae3285b63affa03ca2622831a11da988e8b990c2a0245cc03512e0b66d",
     "task": {
       "text": {
-        "en": "Prove that among any five whole numbers there are three whose sum is divisible by 3.",
-        "ru": "Докажите, что среди любых пяти целых чисел найдутся три, сумма которых делится на 3."
+        "text": "Докажите, что среди любых пяти целых чисел найдутся три, сумма которых делится на 3.",
+        "file": null
       },
-      "hash": "8814c7575810f9acabaa3c050ffa03437b427c247fbe2ed33ab4a0e420fd43aa",
-      "nonce": "23da679e79c5961baf0949a916ca12a93bae3be0909a95edd27fb9abbbcc0e40"
+      "hash": "1dc1c270beeb76b2b2bbfe6c1c8bf209f4194f93b249b7ebde0aa34f7f03d2c2",
+      "nonce": "35292c4e1ba43f54a6f9db0550ad9565caf1b4c347081a4cf181069fd7f4412b"
     },
     "entries": [
       {
-        "id": "203b7f6b",
+        "id": "32b951c8",
         "version": 1,
-        "fileHash": "65f0857d3df5b6d6052d16f3587c2989d5d1c741d41a4af4595bc8e51f4e7eab",
-        "authorHash": "941ca853bb86b60f383444a53213fc4a7fd7b02d76d22882b6be51d681d7846a",
-        "nonce": "ff6f9a4dd3278691c5a40e018bcc3c63cc0d0b86aaf69512e5d2e64e5e8f9a4d",
-        "seal": "379f9bae362b79f1c2dfd772e8239af42de56894c1cb1ad02149f3fbf2e9e2a0"
+        "fileHash": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+        "authorHash": "e679129700a9cf721edb7ba8a1c419de815ea9e49bcc812ed7da3a7260620038",
+        "nonce": "890317b30361c888c1b74d48889f60f131cf8a790cbb0ac9400492519c6f743a",
+        "seal": "9765dcdfaac7bf8eb68b2d11b35f1ac4f31bb43ee96812312e00057aef012fe5"
       },
       {
-        "id": "6f05db80",
+        "id": "387727fc",
         "version": 1,
-        "fileHash": "8d29ae24485365f0d1a2667e75fa3564c95b5518e9f6355eebf6d4fafcfad2f0",
-        "authorHash": "ed198b13127d5553a92fefebf0c0f612863ff45b703cb6f6fccd33c5ddffcd7a",
-        "nonce": "6e18e0a09c414bd5c15f09ba4248d0fdadc2c53b29b4eb963e8f4e37dd774c1b",
-        "seal": "242550309f15b07bf01bbc7657821dacc246a6ca7d15746f601dae31d0b38e48"
+        "fileHash": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+        "authorHash": "526024d4b46083d8511d60ce7c288e47f02c16eafcaa55050a0d5f4126ec082d",
+        "nonce": "127f287b2d98cae895cef7d1c0d20a9e21101647c2b9adac7f075d2d01805947",
+        "seal": "230ce63b9d3dc690f0fe2ce7df48a8f5508cfc27efd6ae990cd3b803b1a3802b"
       },
       {
-        "id": "748872ef",
+        "id": "3e5b51e7",
         "version": 1,
-        "fileHash": "a4faa2d9d25a3beb5ad45e11056c081c5963f2d8faa34e0d155523ad8a7cb784",
-        "authorHash": "c1d06c955e900b546075c7a55f7b4a6703dde35eeb8b954617ebb3fb0fec2f21",
-        "nonce": "ffbb40240a42a30a075f351e8a2376046ca5701ea9208db4624913f0e29d648b",
-        "seal": "9510c4ca112b1e6b5a5d1045ef5963568e38e5bf086b703da73253e6a313dd32"
+        "fileHash": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+        "authorHash": "1c315461482185bbb5bf4fa391d44df79ccc101a399605641eb3050afacf8647",
+        "nonce": "34aefd73b128855da85130b4e8bbdd2ef5652f2d16ae5bed733226d018bb4a7f",
+        "seal": "69c92d800c3aeb4158bd65b2f6a94c2e1fba57e9a5984c0673e18dd86e0e54be"
       },
       {
-        "id": "a344b22a",
+        "id": "6577f372",
         "version": 1,
-        "fileHash": "8251e87b48e491646b22a0ad78ae5d4f1d3909225d7df52ebac64d661040e3e0",
-        "authorHash": "0d07fe2f9ed26daa7f4d167de4ef5940d091aaab100a72cd1db04cde28f9d34a",
-        "nonce": "4995a764669b5a822dd1a90ea2898b511da948b14715da01aff0a210fbb6edc8",
-        "seal": "437b3ed325eb4e7e22b12e359700b5b4e94f413ee4c3a01cadc5dd99c330bd3c"
+        "fileHash": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+        "authorHash": "51f4cc141043fe15e55c4f10c0babb03a1777220f66d586717c66e866759dfbf",
+        "nonce": "c74de7ee76cc844f90cc001f3b3121ad67e78798117c97866b68538691dffe2d",
+        "seal": "725bf7ab0e89151a5ef807d40847e392c1407e2c3ac0bf39862b19d1d3b54b1f"
       },
       {
-        "id": "b5f3d149",
+        "id": "a2cf8f30",
         "version": 1,
-        "fileHash": "ca3b74e4e65f5a623fd4a937afa6bfe155ec04458e4ad0f4676a493d6c10fd5f",
-        "authorHash": "1dd4eabac37f87d8eaf65af05d6522d802d2933fdb98d4426abaacafb80bf990",
-        "nonce": "42c54f6881b3a7a9f633089753cc9246848c018c3185dee09297d7bcc66acc30",
-        "seal": "d19bb9ef0322309686c2b13663ca94a4573fdbf9d736b5deb652eaa5e4fe63e6"
+        "fileHash": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+        "authorHash": "ace4347c28c1ea642cd5c69dcaecf173a0d9eecd816fd22e0c3e8e062acaf6a3",
+        "nonce": "94537b4780c620fb1a5c61c8b2b219d39e7cb7dd6a36b0998b990dea9627bebf",
+        "seal": "44d0c9bf031c28d41169c6ea943165d9b2270c32bd92e6f018dee3176d1327c6"
       },
       {
-        "id": "d935be40",
+        "id": "ad0e3fcb",
         "version": 1,
-        "fileHash": "c8171ff324d96bf42b7729ebe02442a9cf075aa348de9b69af9dc792b71fef6e",
-        "authorHash": "a13d45a0dbb63850144c06e4611d3760cdcab7328d61ad0856f19a41705b9cf0",
-        "nonce": "99ece5efd7da3a8353c408b7f920031f9e129942f15e0d531f15115ea203ce0d",
-        "seal": "b10cd87ccfc19c57ad2fd7879a6ac7affeedb239a0124669ab3f59a1e52b2d8a"
+        "fileHash": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+        "authorHash": "2e1feb8d14530db013ff61d33319af0941e8d1becba9bb28b102ecc50405f67b",
+        "nonce": "e947e43a5f06383b235272454128d38d738d7e8cacb22e7a89cba03e5fcd30f0",
+        "seal": "bfab4c06263bd4d5a01b80154a04eef4d32405e201eca5d6630a25ec63b16a5c"
+      },
+      {
+        "id": "daa9421d",
+        "version": 1,
+        "fileHash": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+        "authorHash": "b233d4f6ac7eba66278d6bb12b6ed54fee30536d249516f6988b9e7de843347d",
+        "nonce": "71fa0ab03b95477ee474294a9baf9752cec7ff5ee3dd7fe661051ffa4d44ec38",
+        "seal": "ce27fb97caf50032d786aefe72d07c8c0359916145fdd3d08a9c5dc972a23ddf"
       }
     ],
     "authors": [
       {
-        "entry": "203b7f6b",
-        "name": "Team Barys",
-        "region": "Shymkent",
-        "nonce": "b7b9d4371b7ac2036992bfc0376035609f5ebf8dc2ba8612718904cd6b1ac511"
+        "entry": "32b951c8",
+        "name": "Тестовый участник",
+        "region": "Астана",
+        "nonce": "8c1643fdf77359aa8c2c441bbc557207bffe44f7909b042c8e05becc639e8afc"
       },
       {
-        "entry": "6f05db80",
-        "name": "Team Arlan",
-        "region": "Almaty",
-        "nonce": "857536d9a55e6554eaf70b74bb6549f6fecf73e0caae54b35125016a9f805462"
-      },
-      {
-        "entry": "748872ef",
+        "entry": "387727fc",
         "name": "Team Sunqar",
-        "region": "Aktau",
-        "nonce": "6671cbf83b7a36437add2fda175e4277e1cfc49e67b671aafbae8abf8def5e17"
+        "region": "Актюбинская область",
+        "nonce": "a077bba49ae8898bd16ab83c196b3312c125c760afe9fb40447841ba658948ea"
       },
       {
-        "entry": "a344b22a",
-        "name": "Team Samruk",
-        "region": "Astana",
-        "nonce": "c15afddce16e12bb6ce6efe291ded90bdeafd4ed3bff276c7a6dbc6dd522d8b0"
+        "entry": "3e5b51e7",
+        "name": "Team Barys",
+        "region": "Шымкент",
+        "nonce": "7bc1c4f11ec9c7eadd090aa33cf18947e396249d49befae210ff4b34dd8d7e67"
       },
       {
-        "entry": "b5f3d149",
-        "name": "Team Tulpar",
-        "region": "Almaty",
-        "nonce": "c514291428d33f8e62b4158a60fb83c651b3717191dafa5454f441155163a771"
-      },
-      {
-        "entry": "d935be40",
+        "entry": "6577f372",
         "name": "Team Kyran",
-        "region": "Aktau",
-        "nonce": "adf3dbb5a999ab64493859fc2a8e454cbd25560b40418c6f2548338ea52d9bf6"
+        "region": "Абайская область",
+        "nonce": "6f23997482c5da3fe287d7f764332410c8e44b311b6ca5b56e3c644487a53054"
+      },
+      {
+        "entry": "a2cf8f30",
+        "name": "Team Tulpar",
+        "region": "Астана",
+        "nonce": "067ca810432976f84bc8f69ed11a6ee7ba689c79c6f619e00db173ee07060ed0"
+      },
+      {
+        "entry": "ad0e3fcb",
+        "name": "Team Arlan",
+        "region": "Акмолинская область",
+        "nonce": "128bfe6331d4d4778380905c3d78086683dcc47b2df817807b22f230936c67f5"
+      },
+      {
+        "entry": "daa9421d",
+        "name": "Team Samruk",
+        "region": "Алматы",
+        "nonce": "ad748ed17e01d30cc0852aaf49b56d8bf1c321c6eb32caf49145b92d204f04a3"
       }
     ],
     "draw": {
-      "height": 4756493,
-      "blockHash": "00000d4a985c8c97b54daa1174aaecc7a06ae487b628a3c693acefab6c453772",
+      "height": 4756894,
+      "blockHash": "000010263df2e6096dc90abaac8fb08152595d16a2096f9a7041e03f8ec442b7",
       "jury": [
-        "34a196aa",
-        "73266ca1",
-        "4534a29b",
-        "b7281985",
-        "9361b927",
-        "69f3a8bc",
-        "3801f34c",
-        "bf75ec6c"
+        "117c6964",
+        "a6aa567c",
+        "a21de4b1",
+        "ba50df7a",
+        "2f70c5de",
+        "25f4950a",
+        "c2c68d49",
+        "e96d14e2"
       ],
-      "reserves": [
-        "846858f7",
-        "bfb8947f",
-        "d25d4952",
-        "57a63ce9",
-        "e7b2350c",
-        "6b384869",
-        "7d4d1df3",
-        "5925866a",
-        "2139229e",
-        "131d48c3",
-        "1265ce25",
-        "58b978d5",
-        "f014e51b",
-        "a945cb82",
-        "521ec8fe",
-        "a280a8ac",
-        "4868983d",
-        "0d07449c",
-        "bfd23f27",
-        "442cbb42",
-        "9de695ff",
-        "8acbe527"
-      ],
+      "reserves": [],
       "assignments": {
-        "b5f3d149": [
-          "4534a29b",
-          "69f3a8bc",
-          "bf75ec6c"
+        "387727fc": [
+          "ba50df7a",
+          "c2c68d49",
+          "e96d14e2"
         ],
-        "203b7f6b": [
-          "3801f34c",
-          "73266ca1",
-          "b7281985"
+        "6577f372": [
+          "117c6964",
+          "25f4950a",
+          "2f70c5de"
         ],
-        "d935be40": [
-          "73266ca1",
-          "9361b927",
-          "bf75ec6c"
+        "3e5b51e7": [
+          "a21de4b1",
+          "a6aa567c",
+          "e96d14e2"
         ],
-        "a344b22a": [
-          "34a196aa",
-          "3801f34c",
-          "9361b927"
+        "32b951c8": [
+          "117c6964",
+          "25f4950a",
+          "ba50df7a"
         ],
-        "6f05db80": [
-          "4534a29b",
-          "69f3a8bc",
-          "bf75ec6c"
+        "a2cf8f30": [
+          "2f70c5de",
+          "a21de4b1",
+          "a6aa567c"
         ],
-        "748872ef": [
-          "3801f34c",
-          "73266ca1",
-          "b7281985"
+        "ad0e3fcb": [
+          "a21de4b1",
+          "c2c68d49",
+          "e96d14e2"
+        ],
+        "daa9421d": [
+          "25f4950a",
+          "2f70c5de",
+          "a6aa567c"
         ]
       }
     },
     "ballots": [
       {
-        "judge": "4534a29b",
+        "judge": "25f4950a",
         "scores": [
           {
-            "code": "V8EQ",
-            "file": "8d29ae24485365f0d1a2667e75fa3564c95b5518e9f6355eebf6d4fafcfad2f0",
+            "code": "A69B",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
             "values": [
-              4,
-              4
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "One case is skipped"
-            ]
-          },
-          {
-            "code": "YAMB",
-            "file": "ca3b74e4e65f5a623fd4a937afa6bfe155ec04458e4ad0f4676a493d6c10fd5f",
-            "values": [
-              5,
-              7
-            ],
-            "reasons": [
-              "Remainders are used clearly",
-              "All cases are covered"
-            ]
-          }
-        ],
-        "nonce": "b1ad1d46d43ab65a33ae1f9c324dd4c6d4e2f23973646da498e06236baf4884b"
-      },
-      {
-        "judge": "69f3a8bc",
-        "scores": [
-          {
-            "code": "GY9W",
-            "file": "ca3b74e4e65f5a623fd4a937afa6bfe155ec04458e4ad0f4676a493d6c10fd5f",
-            "values": [
-              7,
-              7
-            ],
-            "reasons": [
-              "Remainders are used clearly",
-              "All cases are covered"
-            ]
-          },
-          {
-            "code": "RSZS",
-            "file": "8d29ae24485365f0d1a2667e75fa3564c95b5518e9f6355eebf6d4fafcfad2f0",
-            "values": [
-              5,
-              4
-            ],
-            "reasons": [
-              "Remainders are used clearly",
-              "One case is skipped"
-            ]
-          }
-        ],
-        "nonce": "a9bc04c057f056ebe77296c6061db9d405a1dbba20c3422c3a67aa6923f7f3a0"
-      },
-      {
-        "judge": "bf75ec6c",
-        "scores": [
-          {
-            "code": "3Z7B",
-            "file": "8d29ae24485365f0d1a2667e75fa3564c95b5518e9f6355eebf6d4fafcfad2f0",
-            "values": [
-              5,
-              4
-            ],
-            "reasons": [
-              "Remainders are used clearly",
-              "One case is skipped"
-            ]
-          },
-          {
-            "code": "9UXK",
-            "file": "c8171ff324d96bf42b7729ebe02442a9cf075aa348de9b69af9dc792b71fef6e",
-            "values": [
-              2,
+              1,
               1
             ],
             "reasons": [
-              "Examples instead of an idea",
-              "The main case is not proved"
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
             ]
           },
           {
-            "code": "MASH",
-            "file": "ca3b74e4e65f5a623fd4a937afa6bfe155ec04458e4ad0f4676a493d6c10fd5f",
+            "code": "DTZB",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
             "values": [
               5,
-              6
+              5
             ],
             "reasons": [
-              "Remainders are used clearly",
-              "All cases are covered"
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "YEZZ",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              5,
+              5
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
             ]
           }
         ],
-        "nonce": "83d1259507dd2cdcbc63a762b199484e20ae1a682568569ba016acc2688b38ca"
+        "nonce": "3e108fce392bfc389354e64368d818d316b7f826ef89d2eedd107ef1d9e49fc6"
       },
       {
-        "judge": "3801f34c",
+        "judge": "a21de4b1",
         "scores": [
           {
-            "code": "UM2X",
-            "file": "8251e87b48e491646b22a0ad78ae5d4f1d3909225d7df52ebac64d661040e3e0",
-            "values": [
-              4,
-              3
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "One case is skipped"
-            ]
-          },
-          {
-            "code": "VSZW",
-            "file": "65f0857d3df5b6d6052d16f3587c2989d5d1c741d41a4af4595bc8e51f4e7eab",
-            "values": [
-              4,
-              1
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "The main case is not proved"
-            ]
-          },
-          {
-            "code": "WZ88",
-            "file": "a4faa2d9d25a3beb5ad45e11056c081c5963f2d8faa34e0d155523ad8a7cb784",
-            "values": [
-              3,
-              6
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "All cases are covered"
-            ]
-          }
-        ],
-        "nonce": "4cc3625fa5976a828f37ae4fbb944ddb4bc1d1bd87e2af92f9e2a1b13fc20be5"
-      },
-      {
-        "judge": "73266ca1",
-        "scores": [
-          {
-            "code": "MDQ3",
-            "file": "a4faa2d9d25a3beb5ad45e11056c081c5963f2d8faa34e0d155523ad8a7cb784",
-            "values": [
-              4,
-              6
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "All cases are covered"
-            ]
-          },
-          {
-            "code": "US74",
-            "file": "c8171ff324d96bf42b7729ebe02442a9cf075aa348de9b69af9dc792b71fef6e",
-            "values": [
-              3,
-              1
-            ],
-            "reasons": [
-              "The right idea, not fully explained",
-              "The main case is not proved"
-            ]
-          },
-          {
-            "code": "ZDWE",
-            "file": "65f0857d3df5b6d6052d16f3587c2989d5d1c741d41a4af4595bc8e51f4e7eab",
+            "code": "25SK",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
             "values": [
               3,
               2
             ],
             "reasons": [
-              "The right idea, not fully explained",
-              "The main case is not proved"
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "9HA7",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              2,
+              1
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "D85A",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+            "values": [
+              7,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
             ]
           }
         ],
-        "nonce": "46fe5f1a8d06dafb19c50462bf77af6012a218be2af7334c602de2ef0f3aaadc"
+        "nonce": "a29e90082eb9224eeb75792c9abac2ae8c423feccf8423ae6753ca7edb682ea3"
       },
       {
-        "judge": "b7281985",
+        "judge": "ba50df7a",
         "scores": [
           {
-            "code": "HHWS",
-            "file": "65f0857d3df5b6d6052d16f3587c2989d5d1c741d41a4af4595bc8e51f4e7eab",
+            "code": "M9Q5",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              3,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "UVUN",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              3,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "a4763b12798d825df9d268a0d649434d3c5c1b588a4bdd71d5cb70ed2294da25"
+      },
+      {
+        "judge": "e96d14e2",
+        "scores": [
+          {
+            "code": "BUYV",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+            "values": [
+              5,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "SJUV",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              5,
+              5
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "U76U",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              4,
+              2
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "1029ba05d40735c8f48abc6bdb19b3105de094c682667e34658a12bc46f5d4fe"
+      },
+      {
+        "judge": "a6aa567c",
+        "scores": [
+          {
+            "code": "PPXM",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+            "values": [
+              7,
+              7
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "R9RJ",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+            "values": [
+              6,
+              4
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "VUBT",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              4,
+              2
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "02bad480fdac3aa167b8956c496d6a334d71c79d46316926f686b0659b8654b5"
+      },
+      {
+        "judge": "2f70c5de",
+        "scores": [
+          {
+            "code": "GFBH",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
             "values": [
               3,
               1
             ],
             "reasons": [
-              "The right idea, not fully explained",
-              "The main case is not proved"
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
             ]
           },
           {
-            "code": "U72P",
-            "file": "a4faa2d9d25a3beb5ad45e11056c081c5963f2d8faa34e0d155523ad8a7cb784",
+            "code": "HTJZ",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
             "values": [
-              3,
-              4
+              5,
+              6
             ],
             "reasons": [
-              "The right idea, not fully explained",
-              "One case is skipped"
-            ]
-          }
-        ],
-        "nonce": "2d5209697b83ef726db3ddd974dbc50f3d8a0ee689af39f7cf26ac5f482fd4a5"
-      },
-      {
-        "judge": "9361b927",
-        "scores": [
-          {
-            "code": "QSVK",
-            "file": "8251e87b48e491646b22a0ad78ae5d4f1d3909225d7df52ebac64d661040e3e0",
-            "values": [
-              7,
-              7
-            ],
-            "reasons": [
-              "Excellent work",
-              "Excellent work"
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
             ]
           },
           {
-            "code": "SSUZ",
-            "file": "c8171ff324d96bf42b7729ebe02442a9cf075aa348de9b69af9dc792b71fef6e",
-            "values": [
-              7,
-              7
-            ],
-            "reasons": [
-              "Excellent work",
-              "Excellent work"
-            ]
-          }
-        ],
-        "nonce": "92211a8c65e51d2ef29b4a57c333fc0c985b01b20fcc955035afabdde3388d87"
-      },
-      {
-        "judge": "34a196aa",
-        "scores": [
-          {
-            "code": "HCT6",
-            "file": "8251e87b48e491646b22a0ad78ae5d4f1d3909225d7df52ebac64d661040e3e0",
+            "code": "RV7C",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
             "values": [
               4,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "faae2c917abfc8a72cc880e1af77d15b7931280410a8096dafc158514545cbb0"
+      },
+      {
+        "judge": "c2c68d49",
+        "scores": [
+          {
+            "code": "253X",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+            "values": [
+              3,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "JPPB",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              5,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "ffc91b8609a5f248de86f0ccedb4d81c25ffc81bd14d77ac0fea9e5053da5d32"
+      },
+      {
+        "judge": "117c6964",
+        "scores": [
+          {
+            "code": "GERN",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+            "values": [
+              6,
               5
             ],
             "reasons": [
-              "The right idea, not fully explained",
-              "All cases are covered"
+              "Идея с остатками по модулю 3 найдена верно.",
+              "Разобраны оба случая, но второй объяснён кратко."
+            ]
+          },
+          {
+            "code": "NXDK",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              5,
+              4
+            ],
+            "reasons": [
+              "Идея с остатками по модулю 3 найдена верно.",
+              "Разобраны оба случая, но второй объяснён кратко."
             ]
           }
         ],
-        "nonce": "ae1a06cf0eafd78b6d8ca4c2e5941ad4302af1d0755c4aa6ed632a3b2d56ea96"
+        "nonce": "e0b9bb4bc3f4bff9d04545b9593225f9e3856a6c11ed3f15d99bf58cc846f1de"
       }
     ],
     "unopened": [],
+    "unanswered": [],
     "corrections": [
       {
-        "entry": "a344b22a",
-        "criterion": 1,
-        "judge": "5925866a",
+        "entry": "32b951c8",
+        "criterion": 0,
+        "judge": "e96d14e2",
         "before": 5,
         "score": 6,
-        "argument": "The case with equal remainders is in the second sentence.",
-        "reason": "Simulated decision: one point added after a second reading.",
-        "nonce": "6dcba3b8819709691230b5596946be9d0e10884e51944606760cba692cbd179f"
+        "argument": "Во втором случае доказано, что три числа с одинаковым остатком всегда найдутся: остатков не больше двух, а чисел пять.",
+        "reason": "Учебный ответ, дала программа",
+        "nonce": "bb7b36604c80133238b16d49172c5aad1ba4730b1121e6478c8f0094d1c6d993"
       }
     ],
     "result": [
       {
-        "entry": "b5f3d149",
+        "entry": "a2cf8f30",
+        "criteria": [
+          {
+            "before": 7,
+            "final": 7,
+            "outliers": [
+              "2f70c5de"
+            ]
+          },
+          {
+            "before": 6,
+            "final": 6,
+            "outliers": []
+          }
+        ],
+        "total": 91.43,
+        "place": 1
+      },
+      {
+        "entry": "387727fc",
         "criteria": [
           {
             "before": 5,
             "final": 5,
             "outliers": [
-              "69f3a8bc"
+              "ba50df7a"
             ]
-          },
-          {
-            "before": 7,
-            "final": 7,
-            "outliers": []
-          }
-        ],
-        "total": 88.57,
-        "place": 1
-      },
-      {
-        "entry": "a344b22a",
-        "criteria": [
-          {
-            "before": 4,
-            "final": 4,
-            "outliers": [
-              "9361b927"
-            ]
-          },
-          {
-            "before": 5,
-            "final": 6,
-            "outliers": [
-              "3801f34c",
-              "9361b927",
-              "34a196aa"
-            ]
-          }
-        ],
-        "total": 74.29,
-        "place": 2
-      },
-      {
-        "entry": "748872ef",
-        "criteria": [
-          {
-            "before": 3,
-            "final": 3,
-            "outliers": []
           },
           {
             "before": 6,
             "final": 6,
+            "outliers": []
+          }
+        ],
+        "total": 80,
+        "place": 2
+      },
+      {
+        "entry": "32b951c8",
+        "criteria": [
+          {
+            "before": 5,
+            "final": 6,
             "outliers": [
-              "b7281985"
+              "ba50df7a"
             ]
+          },
+          {
+            "before": 4,
+            "final": 4,
+            "outliers": []
           }
         ],
         "total": 68.57,
         "place": 3
       },
       {
-        "entry": "6f05db80",
+        "entry": "daa9421d",
         "criteria": [
           {
             "before": 5,
@@ -773,140 +657,173 @@
         "place": 4
       },
       {
-        "entry": "203b7f6b",
+        "entry": "ad0e3fcb",
         "criteria": [
           {
             "before": 3,
             "final": 3,
-            "outliers": []
+            "outliers": [
+              "e96d14e2"
+            ]
           },
           {
-            "before": 1,
-            "final": 1,
+            "before": 3,
+            "final": 3,
             "outliers": []
           }
         ],
-        "total": 25.71,
+        "total": 42.86,
         "place": 5
       },
       {
-        "entry": "d935be40",
+        "entry": "3e5b51e7",
+        "criteria": [
+          {
+            "before": 4,
+            "final": 4,
+            "outliers": [
+              "a21de4b1"
+            ]
+          },
+          {
+            "before": 2,
+            "final": 2,
+            "outliers": []
+          }
+        ],
+        "total": 40,
+        "place": 6
+      },
+      {
+        "entry": "6577f372",
         "criteria": [
           {
             "before": 3,
             "final": 3,
             "outliers": [
-              "9361b927"
+              "25f4950a",
+              "2f70c5de",
+              "117c6964"
             ]
           },
           {
             "before": 1,
             "final": 1,
             "outliers": [
-              "9361b927"
+              "117c6964"
             ]
           }
         ],
         "total": 25.71,
-        "place": 5
+        "place": 7
       }
     ]
   },
   "records": [
     {
-      "memo": "ADIL1 RULES b7915bc6c054cb80 6848ba5162c88f97445bbe0ab92732dca6dc294a96173efcaa5487a53b7f6073 1Sf9EeronKa7iFI8USLyT8eb_WO6hAN0Amo7jXGbYAw71eC8wzaHiT4VClpH67IqqHGd0tqwcoLH8bYQu8w7jQ",
-      "txid": "fa9a8a418d3a37cfaaabac98f6a96037b3cf2dd8025d0aa736dbcca3682736d9",
-      "height": 4756483
+      "memo": "ADIL1 TASK e7b5253b78e7abcb af59747aa3b690cf4b06106023be186be16d87f93ee483d1b5c4d99b9ace9b14 HJUzBm6CowhQ7FmC2LpPSOTeCvdvTKTHICxG3rPag_y1Ea1iDsjp-2PMtmAOD3T1BaVgdEC1ra4YkfBGm_Hf5A",
+      "txid": "a1800a554893e1d46d5e74e9b01222a46cb0d7a2599503e618a2927e643115aa",
+      "height": 4756885
     },
     {
-      "memo": "ADIL1 TASK b7915bc6c054cb80 2d9b94dd685939f27fb05c2f34a7f7db5abc5070f1167cd5172c624b70db35d9 QKCf15hL4tgz-X3_rTf9sMB2Vm_kvPmkeg395agnKelCMxtISvw09pIWXFvD_zpB7Cx7iVY2WPBEC5mM_TINfA",
-      "txid": "fa9a8a418d3a37cfaaabac98f6a96037b3cf2dd8025d0aa736dbcca3682736d9",
-      "height": 4756483
+      "memo": "ADIL1 RULES e7b5253b78e7abcb dea2608a0503373d45690fe5a27f76dcd661bf2c817e135aaf3a670a4601c406 jkBcQRDQC4ym2qUjq0IK1kynn_wQyTmtyhnsllMp3s0ScBnxxdURBG5_JT5t9aeva3oHKnjSev6c1Nu4zmIkHw",
+      "txid": "a1800a554893e1d46d5e74e9b01222a46cb0d7a2599503e618a2927e643115aa",
+      "height": 4756885
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 203b7f6b 1 379f9bae362b79f1c2dfd772e8239af42de56894c1cb1ad02149f3fbf2e9e2a0 WT-ixfFgKewRx0qExxHXvZFQupGBNd14w3iwbWbX3xKdYiKSoYJ8rTEjPjAJ7G5mtchPrEMM56xVcl5Nm6118w",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb daa9421d 1 ce27fb97caf50032d786aefe72d07c8c0359916145fdd3d08a9c5dc972a23ddf YLmUwYxj50idmDm1x0uWYNkl-kaPbSOKJUywms8uS4zPgvQRds4KcQ7ntHjyWBKLQn44G2HNS_xrDwJpvIzqbw",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 b5f3d149 1 d19bb9ef0322309686c2b13663ca94a4573fdbf9d736b5deb652eaa5e4fe63e6 2N0qQ9SJlENZybyWH8QRNa_SwftkgEylKWj9tqmGwESPPbxRLAig4huQII_Zyud17u0crDJZ0SC79rYsJH8a6w",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 6577f372 1 725bf7ab0e89151a5ef807d40847e392c1407e2c3ac0bf39862b19d1d3b54b1f unL_VYqm6kgswk72nzys_EeH1KSw6gt1ljiOXxnXqhz_eUxZLAhdTV2FSvK7DkaJJP6O26QtgkQVH-HPyxggbA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 d935be40 1 b10cd87ccfc19c57ad2fd7879a6ac7affeedb239a0124669ab3f59a1e52b2d8a uZ5wCWtARSpyREDasJKVntVn1GcRAUCiFN9ZhMNV9Pft-QU_lG5xbj2vLClnKqdtXhSnmwQD2QS--z1cIYPfzQ",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb a2cf8f30 1 44d0c9bf031c28d41169c6ea943165d9b2270c32bd92e6f018dee3176d1327c6 tgjjNEI7pjiJ3zUD4HXuJ_CW8FbJRpw1xFBR3-j7ZAYZK9u-fof9pgtTKDczUV3MSyA7SKSV2HHjC8Sglypi0w",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 748872ef 1 9510c4ca112b1e6b5a5d1045ef5963568e38e5bf086b703da73253e6a313dd32 H2d0dFFJ3AA8bGYmzRoB63kz2Qe3akP0mUZ3NDL-stUzxoexPKtEEpMwr_e3xAx1t9JddXfbnrfsl8RqCpEMwQ",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb ad0e3fcb 1 bfab4c06263bd4d5a01b80154a04eef4d32405e201eca5d6630a25ec63b16a5c UOdp3bggJd2ay0z5ecTbdFaIW-SxEndr941tXrE66lR6sRs6vI-ieEUxH7WQnqxHeT_z6RYk2_RqqiSCEZpsBw",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 6f05db80 1 242550309f15b07bf01bbc7657821dacc246a6ca7d15746f601dae31d0b38e48 vlh1XM6dVQ1MBiS7iz7QYW_GazgO7X3_0hnwxipyU56qXaMs1aMjMzVbAkYqa7mHCpOO6lSh9v3zRspplGg-8A",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 3e5b51e7 1 69c92d800c3aeb4158bd65b2f6a94c2e1fba57e9a5984c0673e18dd86e0e54be 9Rfl8k63mPjh5NJXnpG537lTNVUDNLEy27oiS38kWkylQxi7Xkugnn3-vx9drcdPtRzuMLuIh-JceVh7zO_lFA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 ENTRY b7915bc6c054cb80 a344b22a 1 437b3ed325eb4e7e22b12e359700b5b4e94f413ee4c3a01cadc5dd99c330bd3c _pNI39emUPC1uAK5XXdk6C270te1NzBBsSz7UcNQ3rP7gC1ZsaYS9IMzydAlY69L9gN8xwLAeNpUOeAVOQq3cQ",
-      "txid": "477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea",
-      "height": 4756489
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 387727fc 1 230ce63b9d3dc690f0fe2ce7df48a8f5508cfc27efd6ae990cd3b803b1a3802b L-7fSbpEeS4uvgh6TyHyG-eyf9XRHBGo7p4Is4tpnr58YNW0Q4Za-yBscU0z4ZvUqc9zi-OE-eXnCPO4ObTInA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
     },
     {
-      "memo": "ADIL1 CLOSE b7915bc6c054cb80 6 52733e399d7563da23c0e49f4e56f483c3abb885e2bf16e3c8288a32c82e3d1c VkJtyWguljCDrgdxLwwAIq1FN8opbKtC90ZEC5T9kVyOvxGR8ly9_g2zVgbepjCcj9ZFeNdr93DOIvG9lJjRuA",
-      "txid": "d6f88fe3655651b8bb68e7e6d76f981e1a648c31834e78a94470b05220b6b774",
-      "height": 4756491
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 32b951c8 1 9765dcdfaac7bf8eb68b2d11b35f1ac4f31bb43ee96812312e00057aef012fe5 CP3vvYwxauJf41Cbt4wa3WxpuAnLQrKSbb12PZXjjT2BjyelUxx70I2y5PG9oXYOzdgCYkvfeOWdgY9CXV5ZLg",
+      "txid": "51312562089d11b7152ec995ba228893c3546c3761dc3d17078579c27619c375",
+      "height": 4756891
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 9361b927 510a2297271f6789377fa2eeee48f7dedaf8fba9efd37586b927689d95bc0e87 rlPNCqa7uc9nJajcmsOjFLBKPyl0svkwHXe99UUajbXo1P2DDpAepA6LIy9f8mVCmu5Dkkox8Io6XmxVdZ_3nw",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 CLOSE e7b5253b78e7abcb 7 50ddb28add9d93ed54a6c7eaa69dbb48d0ecea9bcebd33ac1d147cc191ec2c34 KctAWk_D_U0I0fUH4pxuzcFPVXLmsk3DZrBnXqUsLzM5I-YA7iGgeMXMbi_4glAMS0ioh6vlgkRDI8GYcPwGlg",
+      "txid": "5182285b419df2b9adf7c4d9f232f3b67bc30396f86b7ae9c7bc4ad7c0824887",
+      "height": 4756892
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 bf75ec6c b1300ade5eb2dc9f3ee9eb91f7067f4c207de874764d96ac4fcf277202d4d065 0VWNo6ddy0eEbXjCfTZru4vkACijKClO9_tg99DhdWQblb-FIKSQ2BFVPfY2384tUG0c1ML_7AnktuAp1Ap6Wg",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb c2c68d49 c542d0e8af61b34f9a4531ba2093fbe53bcf1625fd10b8aff76581962773ca65 mxbzrd-bcUdyFvrapeSFNzwna_DeIS1EkKZOuRHor_NXWV8JYCYjmF0V2w67v8K2MxOtfEtzoIfPXhGb1YVjQg",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 b7281985 29e974a25065273e940dea833149109ccb722e79d02db2dac0ee171d6a7d3d17 EO-c-QqTTERA3wHRoA6zY4F2gzF7y3HfyUcvrQiT8uxIfYHfUhe8AF-SVZ8hYvA5ytdX0B7BMitV3eqzc1IHnw",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb e96d14e2 daea7bf4c2118bca47a4a33396e25d22b842578642d4a100bb116ac148e446b6 Pe8umCsaxgD96MbGSzBCuzssZSn3GuMY35qKF6a6BBuOKNEc3N-BTRA5Fg48HAzguktCeEGc9c-7OqwgUELnOw",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 73266ca1 20c82bc4aeb2958640cf77133091c86bf2811067418d52363d45220f0724a244 NrehE4O-lu96tTaSLj4Gk8Pdl_g16cyrZ2k02G1k3TEm3wEDyTqaD7oSXJRAKYh-zPsqSffxiXGD1fNXBriCtg",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 2f70c5de bfef0289690a37c1956d826aca109753ff1c922274593e993db0571c6188d4a1 fWKgu6djKyHeL1kBqNr8SXrWH9LrulNQvxfsZsUBb9ZZjdE0EOt12cfLoDyEc4622IOOq2oRRiDKmAsiYweO9A",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 69f3a8bc a874b6628a3e784570982c7c13f944c95850975937cbd9137f8e6d18b347f9c3 IFv3AHIvVbjh3u2Nds0PC55Mg2LEaptpDvbLeyS1BtjmTXJBusGtgP9OFEWeO5abSWcSKOFvInlfd3YAjYdObg",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 25f4950a 8e84cdc8550f3957c8573cda0bd97838387cb8d046d6f588ad0c4cea87e5478a IiXTBOj42nG3O6vBPfDY9CTIoDncRcEM5HwLinJw6DGkulCvwz6WhqPbRR0jEYn_DUtjeiE26ofLPnSGpswopg",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 34a196aa cfd7e9d451a2fd95242812b032f0703413e7915632fbdbdf214165acc9260d17 GRH40Czdjn4Hv7VhXPdhNJkGL9yDFcR6yRBWARXLFYaejxKDsAAzHXUwGlqJbO1VC6EpsyoDksm2aF4N2y5GKw",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb a6aa567c e894dd251a7ad7ef3637effce209c3153744b168c730a4f743a69ddf1ae77ea4 faYdZYykWiWDqTE1SfucjAEPb4iOP0Qba4Gd2klaj5fwW3MIGV2e3zj9UuaDWVnSTO912MV2R6aq_y-QXiVIyQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 3801f34c 7eacd5b4793136f0cdf457c60e4f401563847fa6c07dabdd94a734360819afef 9YttJcGoF3mI9Vwbk2SmqL9YzdpFWJ7nqUZlMXMVoOvea1HdPXzAK0fLgJN-TKyG8ekTkCTl2mlVKfTw9oRIcg",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb ba50df7a bec6639c74f44995a405e9dc973c70cde4e502330e2cfa04156a1f1521a2515d ABe9D09XtBeix0hEwZc2fzA4mZCLfvOQjEKFATGMDAhcF5XQKKHGls7B3jskEVunRjoSrzlBZ1sHTozWH2ZLsQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 BALLOT b7915bc6c054cb80 4534a29b 723fc1fda94a803a88f4f72b8f91a21c47b687d53ea54500bfa4521ff61fdec0 WIFlx38rKGXCYMrljOYMPS7SdgyD9EdgH7_C8Sb2xXsDnDUyhjMjrErggoIkbXihRohhtL4JVDKJWuktmXkCpA",
-      "txid": "5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9",
-      "height": 4756498
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb a21de4b1 2277534e2945d0a16ab30dea4c05d8eb4d73e986abc791565dcd99c2dfadade5 T3Z--n9Mo46buJyNJ-nP3awc75qi1gs_NdL5p8yltx711y3vdfX05fsfq7Y2ge8SK_q_XsL3-rSMPNpW-26UfQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
     },
     {
-      "memo": "ADIL1 FIX b7915bc6c054cb80 5925866a 2b900f613f7af432909f56a3fe7fc23e57646c56031aa64137aca189291e019e 6R2y6A5jPQFRJn2Wcxkfqfrt4-K3YNg2CzW-elIy5cynsnlDKk8kaCeUlwTpe-E3Ql2w7VoSHUs9UjB0yUxZpA",
-      "txid": "23c60abdd67f82f4d34cece9401c940893ff75c5666c807d036e022b9fb820b0",
-      "height": 4756504
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 117c6964 deb9a942378e8fbc65164afced935be0ffc9f35875af710076c9ad5ddb6a8dfd 9mo6BIXw4DUtADI7y170CHC0pC9BkRG848KSwlzQM_yoY83zweHj1IfsGuatM9dtrQAQ0DQpwxciBJboxb-c7g",
+      "txid": "de67a83edbaed26480c8d845606285012d544f5ed28e7e8e1fd5ffdd3a542d37",
+      "height": 4756901
     },
     {
-      "memo": "ADIL1 RESULT b7915bc6c054cb80 050c6a15825f84d4f02462ad6eb40499db42e686a86a9463dd22a5ccaec63908 9h1RGP3Ej0Rw_l5dJiVx4lIxSKxHAZa5tNCWMLAQYdTnYx8Ov5i6tPcrOmi901RcwTuTMYvU9QZVvuju727uKw",
-      "txid": "f6d1c6e4a58479fa5f8e85b8e534edc7a2a5d41a8ed225a39efc9f239b1e27a6",
-      "height": 4756508
+      "memo": "ADIL1 FIX e7b5253b78e7abcb e96d14e2 551e1b1933125e96e62e3fc0604d888bc8a808d1e5473afb688d354e67e4f32d 4jh47OH8s9zY2gjlCZ0_-ZLrInbkVGXIO8FY0vNqsi7WJuZq_qsHQyboI0-GQ-w6Pz5FJZIMfT-OGd613K9ykw",
+      "txid": "453202ad05291736624921236d6b0440b821dd78a3d145b82132cd1861d89b47",
+      "height": 4756903
+    },
+    {
+      "memo": "ADIL1 RESULT e7b5253b78e7abcb 70186a4dd22e042b772264f831211fc13552fd0c6d95cfefd6380bc4a5c06099 BpCdzOazmMnDkuwRKfyf_ejuC1MPtkkDjNXEdhF4-26LtDwX326bX_c04JW2du8UI92Dg6hYZ6QLkcE8ZGtp6w",
+      "txid": "c8bc619dea4d57708e941b17537be23a3d26116006fa7e80ad54aa831b15dffa",
+      "height": 4756906
     }
-  ]
+  ],
+  "viewing": {
+    "key": "uviewtest10zsks3pyw2jvgtjrg2z9r26d9z7q3gk0cza6edf2lhqqj63qvcc3vv7f3p69uam72ymvrll9y2fclr3xj85gvh9t4fwdhg7lz8sxfqtn6dugv52n2wrwha83j6ex55p5qqan2n0lew5ykaw05uenmp7hp9g9fg0e5hj9rt49p37s0smrwwlvz6swuh2pjsrtqs033gdsc0mgeafsccj5hfvyzzurl02u8s667xmxdnlln9937nzn0uhc8wlh4tfvpzr4270h06n5xwrtuam7qmuxptfwfwmjqwv2pmw38lemjqv457kece373xtez5chkvm6tgyx0pguy3k423wl4ysymxhllqzt0a307nnq0jks48rp47x0dvc3ynq3gptv04m5zuv640lvj36x4uncatcvw8vmaf57u03r9nryjejh278340nkk3ankhke9pmywkvsx46gf0857qndjt0elvwaukwq7l405trpynjvxs3q7qqufu3w9r7v",
+    "birthday": 4756778
+  },
+  "blockHash": "000010263df2e6096dc90abaac8fb08152595d16a2096f9a7041e03f8ec442b7"
 }

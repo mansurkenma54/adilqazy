@@ -35,8 +35,11 @@ export class Sealer {
 
   /** Follows every record into a block, and back out if the chain reorganises. */
   async #follow() {
-    const seen = new Map((await this.chain.memos()).map((r) => [r.memo, r]));
-    for (const row of this.store.all('SELECT * FROM records')) {
+    const boxes = this.store.all(`SELECT DISTINCT mailbox FROM contests JOIN records ON contest_id = contests.id
+      WHERE stage <> 'finished' OR status <> 'mined'`);
+    const seen = new Map((await Promise.all(boxes.map((box) => this.chain.memos(box.mailbox)))).flat().map((r) => [r.memo, r]));
+    for (const row of this.store.all(`SELECT records.* FROM records JOIN contests ON contests.id = contest_id
+      WHERE stage <> 'finished' OR status <> 'mined'`)) {
       const found = seen.get(row.memo);
       if (found) {
         this.#update(row, found.height === null ? 'sent' : 'mined', found.txid, found.height);

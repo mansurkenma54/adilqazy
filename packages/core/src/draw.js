@@ -113,3 +113,12 @@ export async function drawCodes({ secret, judges, entryIds }) {
   }
   return codes;
 }
+
+/**
+ * Groups whose participants could not get enough independent judges, plus one spare
+ * for appeals. An empty list means that every possible draw will succeed.
+ */
+export const shortGroups = ({ judges, groups, perEntry }) => groups.filter((group) => {
+  const free = judges.filter((judge) => judge.region !== group);
+  return free.length <= perEntry || new Set(free.map((judge) => judge.org)).size < perEntry;
+});

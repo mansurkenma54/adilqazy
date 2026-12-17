@@ -24,8 +24,8 @@ export class ZcashChain {
     if (!box) throw new Error(`unknown mailbox ${name}`);
     return box;
   }
-  /** A mailbox no contest has used yet, or undefined. */
-  freeMailbox(used) { return [...this.#mailboxes.keys()].find((name) => !used.includes(name)); }
+  /** A mailbox no olympiad has used yet, or undefined. The last one stays for npm run check:testnet. */
+  freeMailbox(used) { return [...this.#mailboxes.keys()].slice(0, -1).find((name) => !used.includes(name)); }
   /** Shows every record of one mailbox to whoever holds it. Publish only after the end. */
   viewing(name) {
     const { viewingKey, birthday } = this.#box(name);

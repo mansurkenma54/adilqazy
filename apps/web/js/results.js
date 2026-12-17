@@ -1,80 +1,14 @@
-// Results of a finished contest: recomputed in the browser, with buttons to cheat.
+// A finished olympiad, rechecked in this browser from its Zcash records.
 
-import { computeTricks } from './tricks.js';
-import { drawCodes, verifyContest } from '/core/index.js';
+import { drawCodes, receiptInResult, verifyContest } from '/core/index.js';
 import { api } from './api.js';
 import { h } from './dom.js';
-import { icon, message } from './ui.js';
-import { lang, t, errorText } from './i18n.js';
+import { pick, points, t } from './i18n.js';
+import { places } from './places.js';
+import { computeTricks } from './tricks.js';
+import { download, icon, now, page } from './ui.js';
 
-const judgeName = (judge) => t.judge(judge.name.replace(/\D/g, ''));
-/** `original` marks the rows that a trick has changed. */
-function places(bundle, original) {
-  const before = new Map(original.result.map((r) => [r.entry, r.total]));
-  const names = new Map(bundle.authors.map((a) => [a.entry, a.name]));
-  const criteria = bundle.rules.criteria.map((c) => c.name[lang]);
-  return h('table.standings',
-    h('thead', h('tr', [t.place, t.who, ...criteria, t.total].map((label) => h('th', { scope: 'col' }, label)))),
-    h('tbody', bundle.result.map((row) => {
-      const value = (c) => c.before === c.final ? String(c.final)
-        : [h('s', c.before), ' → ', h('strong', c.final)];
-      return h(before.get(row.entry) === row.total ? 'tr' : 'tr.changed', h('td.place', row.place),
-        h('th', { scope: 'row' }, names.get(row.entry) ?? '?',
-          h('div.mobile-marks.hint', row.criteria.map((c, i) => h('div', criteria[i], ' ', value(c))))),
-        row.criteria.map((c) => h('td', value(c))), h('td.total', row.total.toFixed(2)));
-    })));
-}
-
-function corrections(bundle) {
-  if (!bundle.corrections.length) return h('p', t.noCorrections);
-  return h('ul.corrections', bundle.corrections.map((c) => h('li',
-    h('strong', bundle.authors.find((a) => a.entry === c.entry)?.name ?? '?'), `, ${bundle.rules.criteria[c.criterion].name[lang]}: `,
-    `${t.changedFrom(c.before, c.score)}. ${c.reason}`, h('p.hint', c.argument))));
-}
-
-function jury(bundle) {
-  const working = new Set(bundle.draw.jury);
-  return h('section.paper.stack.jury', h('h2', t.juryTitle),
-    h('p', t.juryText(working.size, bundle.judges.length, bundle.draw.height)),
-    h('ul.seats', bundle.judges.map((judge) => h(`li${working.has(judge.id) ? '.picked' : ''}`,
-      { 'aria-label': `${judgeName(judge)}, ${t.regions[judge.region]}, ${working.has(judge.id) ? t.picked : t.notPicked}`, title: `${judgeName(judge)}, ${t.regions[judge.region]}, ${working.has(judge.id) ? t.picked : t.notPicked}` },
-      judge.name.replace(/\D/g, '')))),
-    h('p.hint.long', bundle.draw.blockHash));
-}
-
-/** Every score with its reason, one participant at a time. */
-async function scoreSheet(bundle) {
-  const codes = await drawCodes({
-    secret: bundle.secret, judges: bundle.judges.map((j) => j.id), entryIds: bundle.entries.map((e) => e.id),
-  });
-  return h('section.paper.stack.sheets', h('h2', t.scoresAll), bundle.result.map((row) => {
-    const given = bundle.ballots.flatMap((ballot) => {
-      const score = ballot.scores.find((s) => s.code === codes[ballot.judge][row.entry]);
-      return score ? [{ ...score, judge: ballot.judge }] : [];
-    });
-    const far = (judge) => row.criteria.some((c) => c.outliers.includes(judge));
-    return h('details', h('summary', bundle.authors.find((a) => a.entry === row.entry).name,
-      given.some((g) => far(g.judge)) && h('span.far', t.far)),
-    h('ul.stack', given.map((g) => h('li', h('strong', judgeName(bundle.judges.find((j) => j.id === g.judge))),
-      far(g.judge) && h('span.far', t.far),
-      g.values.map((v, i) => h('p', `${bundle.rules.criteria[i].name[lang]}: `, h('strong', String(v)), `. ${g.reasons[i]}`))))));
-  }));
-}
-
-function report({ ok, checks, unopened }, judges) {
-  const name = (id) => judgeName(judges.find((j) => j.id === id) ?? { name: id });
-  const count = t.checksCount(checks.filter((c) => c.ok).length, checks.length);
-  return h('div.verdict.' + (ok ? 'good' : 'bad'), icon(ok ? 'check' : 'alert'),
-    h('div', h('h2', ok ? t.verifiedTitle : t.brokenTitle), h('strong', count),
-      unopened.length > 0 && h('p.error', t.unopened(unopened.map(name).join(', '))),
-      checks.filter((c) => !c.ok).map((c) => h('p', t.checks[c.id][1])),
-      h('details', h('summary', t.details),
-        h('ul.checks', checks.map((c) => h('li.' + (c.ok ? 'yes' : 'no'),
-          icon(c.ok ? 'check' : 'close'), t.checks[c.id][c.ok ? 0 : 1]))))),
-    h('div.audit-marks', { 'aria-hidden': 'true' }, checks.map((c) => icon(c.ok ? 'check' : 'close'))));
-}
-
-/** The same verifier as in the tests and the command line. Here the records and the block come from our server. */
+/** The same verifier as the command line. The block hash comes with the data, and the verifier compares it. */
 export const verify = ({ bundle, records, blockHash }) => verifyContest({
   bundle, records,
   blockHash: async (height) => {
@@ -83,72 +17,98 @@ export const verify = ({ bundle, records, blockHash }) => verifyContest({
   },
 });
 
-export async function resultsView(data, { trial }) {
-  const status = h('div.status', { role: 'status', tabindex: -1 });
-  const board = h('div.board.stack');
-  const undo = h('button.button', { type: 'button', hidden: true }, icon('undo'), t.undo);
-  const tricks = computeTricks(data);
-  const buttons = Object.keys(tricks).map((name) => h('button.button.quiet', {
-    type: 'button', 'aria-pressed': 'false', onclick: () => change(name),
-  }, t.tricks[name]));
-  const error = h('p.error', { role: 'alert' });
-  async function show(state, edited) {
-    const answer = await verify(state);
-    status.replaceChildren(report(answer, state.bundle.judges));
-    board.replaceChildren(h('div.row', h('h2', t.resultNames), h('span.hint', edited ? t.demoCopy : t.original)),
-      places(state.bundle, data.bundle), corrections(state.bundle));
-    return answer;
-  }
-  async function change(name) {
-    const pending = [...buttons, undo];
-    pending.forEach((b) => { b.disabled = true; });
-    error.replaceChildren();
-    try {
-      const copy = structuredClone(data);
-      if (name) await tricks[name](copy);
-      await show(copy, !!name);
-      buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(tricks)[i] === name)));
-      undo.hidden = !name;
-      status.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-    } catch (e) { error.textContent = errorText(e.message); }
-    finally { pending.forEach((b) => { b.disabled = false; }); }
-  }
-  undo.onclick = () => change();
-  const { contest } = await show(data, false);
+const judgeName = (bundle, id) => bundle.judges.find((j) => j.id === id)?.name ?? id;
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ network: data.network, viewing: data.viewing, blockHash: data.blockHash, bundle: data.bundle, records: data.records }, null, 2)], { type: 'application/json' }));
-    h('a', { href: url, download: 'sealscore-results.json' }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  return [
-    h('section.results.stack', h('h1', t.resultsTitle), status,
-      h('p', trial ? t.resultsTrial : t.resultsReal(data.records.length)),
-      h('p.hint', t.source, data.saved && ' ' + t.saved),
-      trial && h('button.link', { onclick: () => { buttons[0].focus(); document.getElementById('cheat').scrollIntoView(); } }, t.startCheat, icon('arrow')),
-      h('section.paper', board),
-      h('section.paper.stack.cheat', { id: 'cheat' }, h('div.row', h('h2', t.cheatTitle), undo), h('p', t.cheatText),
-        h('div.actions', buttons), error),
-      trial && h('a.button', { href: '#/results' }, t.tryReal, icon('arrow')),
-      jury(data.bundle), await scoreSheet(data.bundle),
-      !trial && h('section.paper.stack.independent', h('h2', t.ownTitle), h('p', t.ownText),
-        data.viewing && h('details', h('summary', t.keyText), h('p.hint', data.viewing.key)),
-        h('p.hint', t.contestId, ' ', contest),
-        h('pre', 'bash deploy/check.sh sealscore-results.json'),
-        h('button.button', { type: 'button', onclick: download }, t.download))),
-  ];
+function report({ ok, checks, unopened }, bundle) {
+  return h(`div.verdict.${ok ? 'good' : 'bad'}`, icon(ok ? 'check' : 'alert'), h('div.stack.tight',
+    h('h2', ok ? t.verifiedTitle : t.brokenTitle), h('p', t.checksCount(checks.filter((c) => c.ok).length, checks.length)),
+    unopened.length > 0 && h('p.error', t.unopened(unopened.map((id) => judgeName(bundle, id)).join(', '))),
+    checks.filter((c) => !c.ok).map((c) => h('p', h('strong', t.checks[c.id][1]))),
+    h('details', h('summary', t.whatChecked), h('ul.checks', checks.map((c) => h(`li.${c.ok ? 'yes' : 'no'}`,
+      icon(c.ok ? 'check' : 'close'), t.checks[c.id][c.ok ? 0 : 1]))))));
 }
 
-export async function results({ refresh, onLeave }) {
-  try {
-    const data = await api.results();
-    if (!data.bundle.result.length) throw new Error('no-results');
-    return await resultsView(data, { trial: false });
-  } catch (error) {
-    if (error.message !== 'no-results') throw error;
-    const timer = setTimeout(refresh, 10_000);
-    onLeave(() => clearTimeout(timer));
-    return message(t.resultsTitle, t.resultsWaiting, h('a.button', { href: '#/try' }, t.startTry));
-  }
+function standings(bundle, original, mineSeal) {
+  const before = new Map(original.result.map((r) => [r.entry, r.total]));
+  const names = new Map(bundle.authors.map((a) => [a.entry, a.name]));
+  const own = bundle.entries.find((e) => e.seal === mineSeal)?.id;
+  const criteria = bundle.rules.criteria.map((c) => pick(c.name));
+  const value = (c) => (c.before === c.final ? String(c.final) : [h('s', String(c.before)), ' → ', h('strong', String(c.final))]);
+  return h('div.table-wrap', h('table.standings',
+    h('thead', h('tr', [t.place, t.who, ...criteria, t.total].map((label) => h('th', { scope: 'col' }, label)))),
+    h('tbody', bundle.result.map((row) => h(`tr${before.get(row.entry) !== row.total ? '.changed' : ''}${row.entry === own ? '.own' : ''}`,
+      h('td.place', String(row.place)), h('th', { scope: 'row' }, names.get(row.entry) ?? '?', row.entry === own && h('span.badge', t.you)),
+      row.criteria.map((c) => h('td', value(c))), h('td.total', points(row.total)))))));
+}
+
+async function sheets(bundle) {
+  const codes = await drawCodes({ secret: bundle.secret, judges: bundle.judges.map((j) => j.id), entryIds: bundle.entries.map((e) => e.id) });
+  return h('details.panel', h('summary', t.allScores), h('div.stack', bundle.result.map((row) => {
+    const given = bundle.ballots.flatMap((b) => {
+      const s = b.scores.find((x) => x.code === codes[b.judge][row.entry]);
+      return s ? [{ ...s, judge: b.judge }] : [];
+    });
+    return h('article.stack.tight', h('h3', bundle.authors.find((a) => a.entry === row.entry)?.name),
+      h('ul.given', given.map((g) => h('li', h('strong', judgeName(bundle, g.judge)),
+        row.criteria.some((c) => c.outliers.includes(g.judge)) && h('span.badge.warn', t.far),
+        g.values.map((v, i) => h('p', `${pick(bundle.rules.criteria[i].name)}: `, h('strong', String(v)), `. ${g.reasons[i]}`))))));
+  })));
+}
+
+function corrections(bundle) {
+  if (!bundle.corrections.length) return null;
+  return h('section.panel.stack', h('h2', t.correctionsTitle), h('ul.plain', bundle.corrections.map((c) => h('li',
+    h('strong', bundle.authors.find((a) => a.entry === c.entry)?.name ?? '?'), `, ${pick(bundle.rules.criteria[c.criterion].name)}: `,
+    t.changedFrom(c.before, c.score), `. ${t.judgeSaid(judgeName(bundle, c.judge))} ${c.reason}`, h('p.hint', `${t.argument} ${c.argument}`)))));
+}
+
+export async function resultsView(data, { mine } = {}) {
+  const status = h('div', { tabindex: -1 });
+  const board = h('div.stack');
+  const answer = await verify(data);
+  const own = mine && places.get(mine.token);
+  const show = (state, result, edited) => {
+    status.replaceChildren(report(result, state.bundle));
+    board.replaceChildren(h('div.row', h('h2', t.standingsTitle), edited && h('span.badge.warn', t.editedCopy)),
+      standings(state.bundle, data.bundle, own?.seal));
+  };
+  show(data, answer, false);
+
+  const tricks = computeTricks(data);
+  const tamper = h('details.panel', h('summary', t.tamperTitle), h('div.stack.tight', h('p', t.tamperText),
+    h('div.actions', Object.keys(tricks).map((name) => h('button.button.small.quiet', { type: 'button', onclick: async () => {
+      const copy = structuredClone(data);
+      await tricks[name](copy);
+      show(copy, await verify(copy), true);
+      status.focus();
+      status.scrollIntoView({ block: 'start' });
+    } }, t.tricks[name])), h('button.button.small', { type: 'button', onclick: () => show(data, answer, false) }, icon('back'), t.undo))));
+  const inResult = own?.seal && data.bundle.entries.some((e) => e.seal === own.seal);
+  return h('div.stack',
+    status, board,
+    own && h('p.state' + (inResult ? '.good' : '.warn'), icon(inResult ? 'check' : 'alert'), inResult ? t.ownInResult : t.ownMissing),
+    corrections(data.bundle), await sheets(data.bundle), tamper,
+    h('section.panel.stack', h('h2', t.ownCheckTitle), h('p', t.ownCheckText),
+      h('pre', 'bash deploy/check.sh sealscore-results.json'),
+      h('div.actions', h('button.button', { type: 'button', onclick: () => download('sealscore-results.json',
+        { network: data.network, viewing: data.viewing, blockHash: data.blockHash, bundle: data.bundle, records: data.records }) },
+      icon('download'), t.downloadResults)),
+      data.viewing && h('details', h('summary', t.viewingKey), h('p.hint.mono', data.viewing.key)),
+      h('p.hint', t.contestKey(answer.contest))),
+  );
+}
+
+/** receiptInResult is used by the command line; the browser checks the same with the seal it kept. */
+export { receiptInResult };
+
+export async function example() {
+  const data = await api.example();
+  const { bundle } = data;
+  return page(
+    h('div.stack.tight', h('p.eyebrow-role', icon('shield'), t.examplePage), h('h1', pick(bundle.rules.title)),
+      h('p.lead.dark', t.exampleLead(data.records.length, bundle.entries.length, bundle.judges.length))),
+    now(t.exampleNowTitle, t.exampleNowText),
+    h('section.panel.stack', h('h2', t.taskLabel), h('p.pre', pick(bundle.task.text.text ?? bundle.task.text))),
+    await resultsView(data),
+  );
 }

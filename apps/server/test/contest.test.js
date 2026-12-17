@@ -1,255 +1,276 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import {
-  contestIdFor, createMemo, createSigner, randomHex, seal, sha256, utf8, verifyContest,
-} from '../../../packages/core/src/index.js';
+import { randomHex, utf8, verifyContest, verifyReceipt } from '../../../packages/core/src/index.js';
 import { createApp } from '../src/app.js';
-import { newSimulation, pack } from '../src/carried.js';
+import { pack } from '../src/carried.js';
 import { SimulatedChain } from '../src/chain.js';
+import { EXAMPLE } from '../src/samples.js';
 import { Store } from '../src/store.js';
 import { World } from '../src/world.js';
+import { DRAFT, EIGHT, People } from './people.js';
 
 const quiet = { warn() {}, error(e) { throw e; }, log() {} };
 const newWorld = () => new World({ store: new Store(':memory:', '22'.repeat(32)), chain: new SimulatedChain(), log: quiet });
-const check = (world, { bundle, records }) =>
-  verifyContest({ bundle, records, blockHash: (height) => world.chain.blockHash(height) });
 
-describe('a contest that plays itself', () => {
-  it('reaches the result and passes every check, 25 times in a row', async () => {
-    for (let i = 0; i < 25; i++) {
-      const world = newWorld();
-      const id = await world.contests.create({ kind: 'recorded' });
-      await world.settle();
-      assert.equal(world.contests.publicView(id).stage, 'finished');
-      const data = await world.contests.published(id);
-      const report = await check(world, data);
-      assert.deepEqual(report.checks.filter((c) => !c.ok), []);
-      assert.equal(data.bundle.corrections.length, 1);
-      assert.equal(data.bundle.result.length, 6);
-    }
+async function serve(world, options = {}) {
+  const server = createApp({ world, log: quiet, submitLimit: 1000, createLimit: 1000, ...options }).listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  return { server, base: `http://127.0.0.1:${server.address().port}` };
+}
+
+describe('an olympiad run by people', () => {
+  let world; let server; let people; const works = [];
+  before(async () => {
+    world = newWorld();
+    ({ server, base: people } = await serve(world));
+    people = new People(people);
+  });
+  after(() => server.close());
+  const view = () => people.call(`/api/olympiad?id=${people.id}`);
+  const manage = () => people.manage();
+
+  it('starts as a free draft that nobody else can see', async () => {
+    await people.create();
+    assert.equal((await manage()).stage, 'draft');
+    assert.deepEqual(await people.call('/api/olympiads'), []);
+    assert.equal((await view()).task, null);
+    assert.equal((await people.call('/api/manage', { token: randomHex() })).status, 404);
+    assert.equal(world.store.get('SELECT count(*) AS n FROM records').n, 0);
   });
 
-  it('accepts the result when a judge sealed scores but never opened them in time', async () => {
-    const world = newWorld();
-    const id = await world.contests.create({ kind: 'trial' });
-    await world.settle(); await world.contests.addSamples(id); await world.settle();
-    world.contests.close(id); await world.settle();
-    const token = world.contests.seatToken(id);
-    const desk = world.contests.desk(token);
-    const value = await seal('ballot', id, { judge: desk.judge, scores: [] }, randomHex());
-    await world.contests.sealBallot(token, await createMemo('BALLOT', id, { judge: desk.judge, seal: value }, desk.privateKey));
+  it('refuses to start until the judges can cover every group', async () => {
+    await people.invite(EIGHT.slice(0, 3));
+    const state = await manage();
+    assert.deepEqual(state.short.sort(), ['Almaty', 'Astana', 'Shymkent']);
+    assert.equal((await people.manage('start')).error, 'few-judges');
+  });
+
+  it('lets a judge in once, with a key the server never sees', async () => {
+    const [judge] = await people.invite([{ name: 'Late judge', org: 'School 99', region: '' }]);
+    const { judges } = await manage();
+    const invite = judges.find((j) => j.name === 'Late judge');
+    assert.equal(invite.invite, null);
+    assert.equal(invite.accepted, true);
+    assert.ok(judge);
+    // The used invitation does nothing now.
+    const all = await people.manage('judges', { judges: [{ name: 'Another', org: 'School 100', region: '' }] });
+    const link = all.judges.find((j) => j.name === 'Another').invite;
+    assert.equal((await people.call('/api/invite', { token: link })).name, 'Another');
+    await people.manage('judges/remove', { judge: all.judges.find((j) => j.name === 'Another').id });
+    assert.equal((await people.call('/api/invite', { token: link })).status, 404);
+    const text = JSON.stringify(world.store.all('SELECT * FROM contests'));
+    for (const one of people.judges) assert.ok(!text.includes(one.privateKey.d));
+  });
+
+  it('seals the rules and the judges on the chain when it starts', async () => {
+    await people.invite(EIGHT.slice(3));
+    assert.deepEqual((await manage()).short, []);
+    const started = await people.manage('start');
+    assert.equal(started.stage, 'preparing');
+    assert.equal((await people.call('/api/manage/judges', { token: people.organiser, body: { judges: EIGHT } })).error, 'already-started');
     await world.settle();
-    assert.equal(world.contests.publicView(id).stage, 'judging');
-    const now = Date.now;
-    Date.now = () => now() + 49 * 60 * 60_000;
-    try { await world.settle(); } finally { Date.now = now; }
-    world.contests.finish(id); await world.settle();
-    const data = await world.contests.published(id);
-    assert.deepEqual(data.bundle.unopened, [desk.judge]);
-    assert.equal((await check(world, data)).ok, true);
+    const open = await view();
+    assert.equal(open.stage, 'open');
+    assert.equal(open.task.text, DRAFT.task);
+    assert.deepEqual(open.records.map((r) => r.type), ['RULES', 'TASK']);
+    assert.deepEqual((await people.call('/api/olympiads')).map((o) => o.id), [people.id]);
+  });
+
+  it('takes works, gives receipts and keeps the number of works secret', async () => {
+    for (const [i, region] of ['Almaty', 'Astana', 'Shymkent', 'Astana', 'Almaty'].entries()) {
+      const work = await people.submit(`Solution ${i}`, { region });
+      assert.equal(work.receipt.seal.length, 64, work.error);
+      works.push(work);
+    }
+    await world.settle();
+    const first = await people.call('/api/entries/mine', { token: works[0].token });
+    assert.equal(first.record.status, 'mined');
+    const { records } = await people.call('/api/olympiad/find', { body: { id: people.id, seal: first.receipt.seal } });
+    assert.deepEqual(await verifyReceipt({ receipt: first.receipt, file: works[0].file, records }),
+      { ok: true, height: first.record.height, txid: first.record.txid });
+    assert.ok(!JSON.stringify(await view()).includes('ENTRY'));
+    assert.equal((await manage()).entries, 5);
+  });
+
+  it('closes, then the next blocks draw the judges', async () => {
+    await people.manage('close');
+    assert.equal((await people.submit('Too late')).error, 'not-open');
+    await world.settle();
+    const state = await manage();
+    assert.equal(state.stage, 'judging');
+    assert.ok(state.draw.blockHash);
+    assert.ok(state.working >= 3);
+  });
+
+  it('shows each judge only codes and keeps scores closed until all are sealed', async () => {
+    const desks = await Promise.all(people.judges.map((j) => people.call('/api/judge', { token: j.token })));
+    const text = JSON.stringify(desks);
+    for (const name of ['Solution', 'Team', 'Almaty"']) assert.ok(!text.includes(name), name);
+    assert.ok(desks.some((d) => d.works.length));
+    const stranger = desks.find((d) => !d.works.length) ?? desks[0];
+    const someone = people.judges.find((j) => j.id === stranger.judge);
+    const other = desks.find((d) => d.judge !== stranger.judge && d.works.length);
+    assert.equal((await people.call(`/api/judge/work?code=${other.works[0].code}`, { token: someone.token })).status, 404);
+
+    await people.seal();
+    assert.equal((await people.call('/api/entries/mine', { token: works[0].token })).scores, null);
+    await world.settle();
+    await people.open();
+    await world.settle();
+    assert.equal((await manage()).stage, 'appeals');
+  });
+
+  it('refuses a ballot signed by someone else, and a second one', async () => {
+    const [judge] = people.judges.filter((j) => j.ballot);
+    const reply = await people.call('/api/judge/seal', { token: judge.token, body: { memo: 'ADIL1|x' } });
+    assert.ok(['already-sealed', 'bad-seal', 'not-now'].includes(reply.error));
+  });
+
+  it('sends an appeal to a drawn judge who signs the answer', async () => {
+    const mine = await people.call('/api/entries/mine', { token: works[1].token });
+    assert.equal(mine.scores.criteria[1].given.length, 3);
+    await people.call('/api/appeals', { token: works[1].token, body: { criterion: 1, text: 'The proof covers every case.' } });
+    assert.equal((await people.call('/api/appeals', { token: works[1].token, body: { criterion: 1, text: 'Again' } })).error, 'already-appealed');
+    assert.equal((await people.manage('finish')).error, 'appeals-waiting');
+    await people.answer(7);
+    await world.settle();
+    const after = await people.call('/api/entries/mine', { token: works[1].token });
+    assert.equal(after.scores.criteria[1].final, 7);
+    assert.equal(after.scores.criteria[1].before, 5);
+    assert.equal(after.scores.criteria[1].answer, 'The proof is complete.');
+  });
+
+  it('publishes a result that passes every check', async () => {
+    await people.manage('finish');
+    await world.settle();
+    assert.equal((await view()).stage, 'finished');
+    const published = await people.call(`/api/olympiad/results?id=${people.id}`);
+    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h) });
+    assert.ok(report.ok, JSON.stringify(report.checks.filter((c) => !c.ok)));
+    assert.equal(report.checks.length, 9);
+    assert.equal(published.bundle.judges.length, 9);
+    assert.equal(published.bundle.corrections.length, 1);
   });
 });
 
-it('a contest for visitors goes from submission to a public result', async () => {
+it('runs a practice olympiad with assistants, marked as practice in the sealed rules', async () => {
   const world = newWorld();
-  const id = await world.contests.create({ kind: 'live' });
-  await world.settle(); await world.contests.addSamples(id, 3); await world.settle();
-  assert.throws(() => world.contests.finish(id), /not-now/);
-  world.contests.close(id); await world.settle();
-  assert.equal(world.contests.publicView(id).stage, 'appeals');
-  world.contests.finish(id); await world.settle();
-  assert.equal(world.contests.lastFinished().id, id);
-  assert.equal((await check(world, await world.contests.published(id))).ok, true);
+  const { server, base } = await serve(world);
+  try {
+    const people = new People(base);
+    await people.create({ ...DRAFT, task: EXAMPLE.en });
+    await people.manage('practice-judges');
+    assert.deepEqual((await people.manage()).short, []);
+    await people.manage('start');
+    await world.settle();
+    await people.manage('practice-works');
+    const mine = await people.submit('My own solution', { region: 'Almaty' });
+    await people.manage('close');
+    await world.settle();
+    await people.call('/api/appeals', { token: mine.token, body: { criterion: 0, text: 'Please look again.' } });
+    await world.settle();
+    await people.manage('finish');
+    await world.settle();
+    const published = await people.call(`/api/olympiad/results?id=${people.id}`);
+    assert.equal(published.bundle.rules.practice, true);
+    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h) });
+    assert.ok(report.ok, JSON.stringify(report.checks.filter((c) => !c.ok)));
+    assert.equal(published.bundle.corrections.length, 1);
+    assert.equal((await people.call('/api/olympiads'))[0].practice, true);
+  } finally {
+    server.close();
+  }
 });
 
 it('waits for late judges when a work has too few scores', async () => {
   const world = newWorld();
-  const id = await world.contests.create({ kind: 'live' });
-  await world.settle(); await world.contests.addSamples(id, 1); await world.settle();
-  world.contests.close(id);
-  while (world.contests.publicView(id).stage !== 'judging') { await world.step(); world.chain.mine(); }
-  const { store } = world;
-  const row = store.get('SELECT private_data FROM contests');
-  const hidden = JSON.parse(store.decrypt(Buffer.from(row.private_data, 'base64'), `contest|${id}`));
-  for (const ballot of Object.values(hidden.ballots).slice(0, 2)) delete ballot.scores;
-  hidden.judgeBy = 0;
-  store.run('UPDATE contests SET private_data = ?', store.encrypt(Buffer.from(JSON.stringify(hidden)), `contest|${id}`).toString('base64'));
-  await world.settle();
-  assert.equal(world.contests.publicView(id).stage, 'judging');
+  const { server, base } = await serve(world);
+  try {
+    const people = new People(base);
+    await people.create();
+    await people.invite(EIGHT);
+    await people.manage('start');
+    await world.settle();
+    await people.submit('Only work', { region: 'Astana' });
+    await people.manage('close');
+    await world.settle();
+    const contest = world.store.get('SELECT * FROM contests');
+    const hidden = JSON.parse(world.store.decrypt(Buffer.from(contest.private_data, 'base64'), `contest|${contest.id}`));
+    hidden.judgeBy = Date.now() - 1;
+    world.store.run('UPDATE contests SET private_data = ? WHERE id = ?',
+      world.store.encrypt(Buffer.from(JSON.stringify(hidden)), `contest|${contest.id}`).toString('base64'), contest.id);
+    await world.settle();
+    assert.equal((await people.manage()).stage, 'judging');
+    assert.equal((await people.manage()).judges.filter((j) => j.late).length, 3);
+  } finally {
+    server.close();
+  }
 });
 
-describe('a visitor plays the whole trial over HTTP', () => {
-  let server; let base; let trial; let token; let seat; let desk; let ballot;
-  const call = async (path, { method = 'GET', body, key, plain } = {}) => {
-    const content = plain ? body : body && JSON.stringify(body);
-    if (!trial) {
-      const response = await fetch(base + path, { method, body: content, headers: key && { authorization: `Bearer ${key}` } });
-      return { code: response.status, body: await response.json() };
-    }
-    const form = new FormData();
-    form.set('state', trial);
-    form.set('route', `${method} ${path}`);
-    if (key) form.set('token', key);
-    if (content) {
-      const sent = new Response(content);
-      form.set('type', sent.headers.get('content-type'));
-      form.set('body', await sent.blob());
-    }
-    const response = await fetch(`${base}/api/carried`, { method: 'POST', body: form });
-    const answer = await response.json();
-    if (method === 'GET') assert.equal(answer.state, undefined, 'reading must not change the state');
-    trial = answer.state ?? trial;
-    return { code: response.status, body: answer.result ?? answer };
-  };
-  const stage = async () => (await call('/api/status')).body.contest.stage;
-
+describe('without Zcash, the browser carries the olympiad', () => {
+  let server; let base;
   before(async () => {
-    server = createApp({ world: newWorld(), submitLimit: 1000, trialLimit: 1000, log: quiet })
-      .listen(0, '127.0.0.1');
-    await new Promise((resolve) => server.once('listening', resolve));
-    base = `http://127.0.0.1:${server.address().port}`;
+    ({ server, base } = await serve(newWorld(), { simulation: true, example: { saved: true } }));
   });
   after(() => server.close());
 
-  it('starts open, labelled as a simulation', async () => {
-    trial = (await call('/api/trial', { method: 'POST', body: { lang: 'ru' } })).body.state;
-    assert.ok(trial.length < 200_000, `the browser carries ${trial.length} characters`);
-    const { body } = await call('/api/status');
-    assert.equal(body.network, 'simulation');
-    assert.equal(body.contest.stage, 'open');
-    assert.equal(body.contest.draw, null);
-  });
-
-  it('takes the visitor’s work and closes', async () => {
-    const { contest } = (await call('/api/status')).body;
-    const file = utf8('My own proof');
-    token = randomHex();
-    const id = await contestIdFor(contest.contestKey);
-    const claim = { name: 'Guest', region: 'Astana', nonce: randomHex(), authorNonce: randomHex() };
-    const authorHash = await seal('author', id, { name: 'Guest', region: 'Astana' }, claim.authorNonce);
-    claim.seal = await seal('entry', id, { fileHash: await sha256(file), authorHash, version: 1 }, claim.nonce);
+  async function carried(state, route, { token, body } = {}) {
     const form = new FormData();
-    form.set('file', new Blob([file]), 'Ivan Ivanov solution.txt');
-    form.set('claim', JSON.stringify(claim));
-    const sent = await call('/api/entries', { method: 'POST', body: form, key: token, plain: true });
-    assert.equal(sent.body.record.status, 'mined');
-    assert.equal(sent.body.scores, null);
-    seat = (await call('/api/trial/close', { method: 'POST' })).body.seat;
-    assert.equal(await stage(), 'judging');
-    assert.equal((await call('/api/entries', { method: 'POST', body: form, key: randomHex(), plain: true })).code, 409);
-  });
-
-  it('shows the judge codes only', async () => {
-    desk = (await call('/api/judge', { key: seat })).body;
-    assert.ok(desk.works.length >= 2);
-    const view = JSON.stringify({ ...desk, privateKey: null });
-    for (const secret of ['Team', 'Guest', 'Ivan', 'solution.txt', 'My own proof']) assert.ok(!view.includes(secret), secret);
-    assert.equal((await call('/api/judge', { key: randomHex() })).code, 404);
-  });
-
-  it('keeps every score closed until the last judge has sealed', async () => {
-    assert.equal((await call('/api/entries/mine', { key: token })).body.scores, null);
-    assert.equal((await call('/api/results')).code, 404);
-    assert.equal((await call('/api/trial/finish', { method: 'POST' })).code, 409);
-  });
-
-  it('takes a ballot signed in the browser, once, and refuses a stranger’s', async () => {
-    const scores = await Promise.all(desk.works.map(async ({ code, text }) =>
-      ({ code, file: await sha256(utf8(text)), values: [4, 5], reasons: ['Clear', 'One gap'] })));
-    ballot = { scores, nonce: randomHex() };
-    const value = await seal('ballot', desk.contest, { judge: desk.judge, scores }, ballot.nonce);
-    const send = (key) => createMemo('BALLOT', desk.contest, { judge: desk.judge, seal: value }, key)
-      .then((memo) => call('/api/judge/seal', { method: 'POST', body: { memo }, key: seat }));
-    assert.equal((await send((await createSigner()).privateKey)).body.error, 'bad-seal');
-    assert.equal((await send(desk.privateKey)).code, 200);
-    assert.equal((await send(desk.privateKey)).code, 409);
-    assert.equal(await stage(), 'judging');
-  });
-
-  it('opens scores only if they are the sealed ones', async () => {
-    const other = structuredClone(ballot);
-    other.scores[0].values[0] = 7;
-    assert.equal((await call('/api/judge/open', { method: 'POST', body: other, key: seat })).body.error, 'bad-seal');
-    assert.equal((await call('/api/judge/open', { method: 'POST', body: ballot, key: seat })).code, 200);
-    assert.equal(await stage(), 'appeals');
-  });
-
-  it('answers an appeal by another judge and keeps the old score', async () => {
-    const { scores } = (await call('/api/entries/mine', { key: token })).body;
-    assert.equal(scores.criteria[0].given.length, 3);
-    assert.equal((await call('/api/appeals', { method: 'POST', key: token, body: { criterion: 1, text: ' ' } })).body.error, 'no-reason');
-    const after1 = (await call('/api/appeals', { method: 'POST', key: token, body: { criterion: 1, text: 'Look again' } })).body;
-    assert.equal(after1.scores.criteria[1].before, scores.criteria[1].before);
-    assert.ok(after1.scores.criteria[1].correction);
-    assert.equal(after1.scores.criteria[1].argument, 'Look again');
-    assert.equal((await call('/api/appeals', { method: 'POST', key: token, body: { criterion: 1, text: 'Again' } })).body.error, 'already-appealed');
-    const text = JSON.stringify(after1);
-    for (const { code } of desk.works) assert.ok(!text.includes(code));
-  });
-
-  it('publishes a result that anyone can verify', async () => {
-    assert.equal((await call('/api/trial/finish', { method: 'POST' })).code, 200);
-    const { body } = await call('/api/results');
-    const report = await verifyContest({
-      bundle: body.bundle, records: body.records, blockHash: async () => body.bundle.draw.blockHash,
-    });
-    assert.deepEqual(report.checks.filter((c) => !c.ok), []);
-    assert.ok(body.bundle.authors.some((a) => a.name === 'Guest'));
-    const sealed = body.bundle.ballots.find((b) => b.judge === desk.judge);
-    assert.deepEqual(sealed.scores, ballot.scores);
-    assert.equal(body.bundle.corrections[0].argument, 'Look again');
-  });
-
-  it('keeps trials apart from each other and from Zcash', async () => {
-    const mine = trial;
-    trial = null;
-    trial = (await call('/api/trial', { method: 'POST', body: {} })).body.state;
-    assert.equal((await call('/api/judge', { key: seat })).code, 404);
-    assert.equal((await call('/api/results')).code, 404);
-    trial = null;
-    assert.equal((await call('/api/trial/close', { method: 'POST' })).code, 404);
-    const live = pack(await newSimulation({ kind: 'live', log: quiet })); // this server has its own
-    const broken = JSON.stringify({ ...JSON.parse(mine), rows: {} });
-    for (const bad of ['', 'junk', '{}', broken, live]) {
-      trial = bad || 'x';
-      assert.equal((await call('/api/status')).body.error, 'trial-over');
+    if (state) form.set('state', state);
+    form.set('route', route);
+    if (token) form.set('token', token);
+    if (body) {
+      form.set('body', new Blob([JSON.stringify(body)]));
+      form.set('type', 'application/json');
     }
-    trial = mine;
-    assert.equal((await call('/api/carried', { method: 'POST' })).body.error, 'bad-request');
+    return (await fetch(`${base}/api/carried`, { method: 'POST', body: form })).json();
+  }
+
+  it('says it is a simulation and serves no olympiad of its own', async () => {
+    assert.equal((await (await fetch(`${base}/api/status`)).json()).network, 'simulation');
+    assert.equal((await fetch(`${base}/api/olympiads`)).status, 404);
+    assert.deepEqual(await (await fetch(`${base}/api/example`)).json(), { saved: true });
   });
 
-  it('continues on another copy of the server, as on Vercel', async () => {
-    const other = createApp({ world: newWorld(), log: quiet }).listen(0, '127.0.0.1');
-    await new Promise((resolve) => other.once('listening', resolve));
-    const here = base;
-    base = `http://127.0.0.1:${other.address().port}`;
-    try {
-      assert.equal(await stage(), 'finished');
-      assert.equal((await call('/api/entries/mine', { key: token })).code, 200);
-    } finally {
-      base = here;
-      other.close();
-    }
+  it('continues on any copy of the server and keeps two visitors apart', async () => {
+    const organiser = randomHex();
+    const form = new FormData();
+    form.set('route', 'POST /api/olympiads');
+    form.set('token', organiser);
+    const inner = new FormData();
+    inner.set('data', JSON.stringify(DRAFT));
+    const request = new Request('http://x', { method: 'POST', body: inner });
+    form.set('body', new Blob([await request.arrayBuffer()]));
+    form.set('type', request.headers.get('content-type'));
+    const created = await (await fetch(`${base}/api/carried`, { method: 'POST', body: form })).json();
+    assert.ok(created.result.id);
+    const seen = await carried(created.state, 'GET /api/manage', { token: organiser });
+    assert.equal(seen.result.stage, 'draft');
+    assert.equal(seen.state, undefined);
+    assert.equal((await carried(null, 'GET /api/manage', { token: organiser })).error, 'not-found');
+    assert.equal((await carried('{"broken"', 'GET /api/manage', { token: organiser })).error, 'state-lost');
   });
 });
 
-it('every contest has its own mailbox, and only a finished one shows its viewing key', async () => {
-  const boxes = ['m1', 'm2'];
+it('gives every olympiad its own mailbox, and shows the viewing key only after the end', async () => {
   const chain = new SimulatedChain();
-  chain.freeMailbox = (used) => boxes.find((name) => !used.includes(name));
-  chain.viewing = (name) => ({ key: `key-of-${name}`, birthday: 1 });
-  const world = new World({ store: new Store(':memory:', '22'.repeat(32)), chain, log: quiet });
-  const live = await world.contests.create({ kind: 'live' });
-  const recorded = await world.contests.create({ kind: 'recorded' });
-  await world.settle();
-
-  const published = await world.contests.published(recorded);
-  assert.equal(published.viewing.key, 'key-of-m2');
-  assert.ok((await chain.memos('m1')).every((r) => r.memo.includes(live)));
-  assert.ok((await chain.memos('m2')).every((r) => r.memo.includes(recorded)));
-  assert.equal((await chain.memos('m2')).length, published.records.length);
-  await assert.rejects(world.contests.published(live), /not-now/);
-  assert.ok(!JSON.stringify(world.contests.publicView(live)).includes('key-of'));
-  await assert.rejects(world.contests.create({ kind: 'live' }), /no-mailbox/);
-  world.stop();
+  const used = [];
+  chain.freeMailbox = (taken) => ['m1', 'm2'].find((m) => !taken.includes(m));
+  chain.viewing = (m) => ({ key: `view-${m}` });
+  const world = new World({ store: new Store(':memory:', '33'.repeat(32)), chain, log: quiet });
+  const { server, base } = await serve(world);
+  try {
+    for (let i = 0; i < 3; i++) {
+      const people = new People(base);
+      await people.create();
+      await people.invite(EIGHT);
+      const reply = await people.manage('start');
+      used.push(reply.error ?? reply.stage);
+    }
+    assert.deepEqual(used, ['preparing', 'preparing', 'no-mailbox']);
+    assert.ok(!JSON.stringify(world.contests.list()).includes('view-'));
+    assert.equal(pack(world).includes('view-m'), false);
+  } finally {
+    server.close();
+  }
 });

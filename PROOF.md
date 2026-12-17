@@ -1,12 +1,41 @@
 # Evidence from the Zcash testnet
 
-Two olympiads were run in the current format, the first two sections. The runs below them used earlier versions of the
-format, so today's verifier does not accept their data.
+The first section is the example on the site, run through the website with the roles of v2. The sections below it
+are earlier runs. Runs in older record formats are not accepted by today's verifier.
 
-## The example olympiad, 18 December 2026
+## The example olympiad, 18 December 2026 (v2, through the website)
+
+Olympiad `e7b5253b78e7abcb`, a **practice** olympiad (marked in its sealed rules). Everything was done in the browser,
+on the server running on the testnet:
+
+- the organiser created a draft and invited one judge, who accepted in another browser profile: the key pair was made
+  in that browser and only the public key reached the server;
+- seven practice judges and six sample works were added by the buttons for a practice olympiad;
+- one work was handed in on the public page, then submissions were closed;
+- draw block 4756894, `000010263df2e6096dc90abaac8fb08152595d16a2096f9a7041e03f8ec442b7`;
+- the browser judge scored two works and sealed the scores; the page opened them by itself once mined;
+- the participant appealed one criterion, a drawn practice judge answered, then the organiser published the result.
+
+20 records in 10 transactions, from block 4756885 to 4756906, about 25 minutes. `bash deploy/check.sh
+examples/testnet-olympiad.json` with a fresh viewing-only wallet: nine `OK` and `Everything matches.` After one
+judge's score was changed in a copy of the file: `FAIL scores are the ones the judges signed`.
+Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json).
+
+| Block | Records | Transaction |
+| --- | --- | --- |
+| 4756885 | RULES, TASK | [a1800a55…](https://testnet.zecblock.com/tx/a1800a554893e1d46d5e74e9b01222a46cb0d7a2599503e618a2927e643115aa) |
+| 4756890 | 6 × ENTRY (sample works) | [47f56e85…](https://testnet.zecblock.com/tx/47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a) |
+| 4756891 | ENTRY (handed in on the public page) | [51312562…](https://testnet.zecblock.com/tx/51312562089d11b7152ec995ba228893c3546c3761dc3d17078579c27619c375) |
+| 4756892 | CLOSE | [5182285b…](https://testnet.zecblock.com/tx/5182285b419df2b9adf7c4d9f232f3b67bc30396f86b7ae9c7bc4ad7c0824887) |
+| 4756900 | 7 × BALLOT | [e68ae3cf…](https://testnet.zecblock.com/tx/e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2) |
+| 4756901 | BALLOT (the browser judge) | [de67a83e…](https://testnet.zecblock.com/tx/de67a83edbaed26480c8d845606285012d544f5ed28e7e8e1fd5ffdd3a542d37) |
+| 4756903 | FIX (appeal answered) | [453202ad…](https://testnet.zecblock.com/tx/453202ad05291736624921236d6b0440b821dd78a3d145b82132cd1861d89b47) |
+| 4756906 | RESULT | [c8bc619d…](https://testnet.zecblock.com/tx/c8bc619dea4d57708e941b17537be23a3d26116006fa7e80ad54aa831b15dffa) |
+
+## The earlier example olympiad, 18 December 2026 (v1)
 
 Contest `b7915bc6c054cb80`: 6 invented works, a registry of 30 simulated judges, one appeal. Draw block 4756493,
-`00000d4a985c8c97b54daa1174aaecc7a06ae487b628a3c693acefab6c453772`. Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json).
+`00000d4a985c8c97b54daa1174aaecc7a06ae487b628a3c693acefab6c453772`. Data: [examples/testnet-olympiad-v1.json](examples/testnet-olympiad-v1.json).
 
 | Block | Records | Transaction |
 | --- | --- | --- |
@@ -29,7 +58,7 @@ uviewtest1cex7jpe8rjpfydwqhdgr5cu63uktk8sejfmkv8njqhst5vxtjyrd5uveum0f9elrztgale
 
 ## A contest run by hand, 18 December 2026
 
-Contest `c4a1a94859ad5948`. Two works were handed in on the website, the organiser used `npm run contest -- close` and
+Contest `c4a1a94859ad5948`. Two works were handed in on the website, the organiser used the command line (since removed) to close and
 `-- finish`, and one participant appealed from the page of their work. Draw block 4756500. All 9 checks of `deploy/check.sh`
 passed on these 13 records.
 

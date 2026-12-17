@@ -39,6 +39,17 @@ CREATE TABLE IF NOT EXISTS records (
   txid TEXT,
   height INTEGER
 ) STRICT;
+CREATE TABLE IF NOT EXISTS access (
+  token_hash TEXT PRIMARY KEY, -- of the secret in a private link
+  contest_id TEXT NOT NULL REFERENCES contests(id),
+  role TEXT NOT NULL CHECK (role IN ('organiser','invite','judge')),
+  subject TEXT NOT NULL        -- the judge, for an invitation or a judge's place
+) STRICT;
+CREATE TABLE IF NOT EXISTS files (
+  id TEXT PRIMARY KEY,
+  contest_id TEXT NOT NULL REFERENCES contests(id),
+  data BLOB NOT NULL           -- encrypted: the task, if it came as a file
+) STRICT;
 CREATE INDEX IF NOT EXISTS records_subject ON records(subject);
 `;
 
@@ -47,8 +58,10 @@ const CARRIED = {
   contests: ['id', 'kind', 'stage', 'contest_key', 'public_data', 'private_data', 'created_at', 'mailbox'],
   entries: ['id', 'contest_id', 'token_hash', 'version', 'file_hash', 'author_hash', 'nonce', 'seal', 'extension', 'author', 'file'],
   records: ['id', 'contest_id', 'type', 'subject', 'memo', 'status', 'txid', 'height'],
+  access: ['token_hash', 'contest_id', 'role', 'subject'],
+  files: ['id', 'contest_id', 'data'],
 };
-const BLOBS = ['author', 'file'];
+const BLOBS = ['author', 'file', 'data'];
 
 export const tokenHash = (token) => createHash('sha256').update(token).digest('hex');
 
@@ -98,10 +111,6 @@ export class Store {
     const rows = Object.fromEntries(Object.keys(CARRIED).map((table) => [table,
       this.all(`SELECT * FROM ${table} ORDER BY rowid`).map((row) => Object.fromEntries(Object.entries(row).map(
         ([name, value]) => [name, BLOBS.includes(name) ? Buffer.from(value).toString('base64') : value])))]));
-    // Works in an open contest are never shown to judges here, so the file itself can stay out.
-    for (const entry of rows.entries) {
-      if (rows.contests.find((c) => c.id === entry.contest_id).kind === 'live') entry.file = '';
-    }
     return { key: this.#key.toString('hex'), rows };
   }
   load(rows) {

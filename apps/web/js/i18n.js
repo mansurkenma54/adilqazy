@@ -1,148 +1,37 @@
-import { contestErrors, contestWords } from './words-contest.js';
+import { en } from './words-en.js';
+import { kk } from './words-kk.js';
+import { ru } from './words-ru.js';
 
-const words = {
-  en: {
-    navSubmit: 'Submit a work', navCheck: 'Check a file', language: 'Русский',
-    testnet: (tip) => `Zcash testnet, block ${tip}`, simulation: 'Simulation',
-    offline: 'Zcash is not answering',
-    menu: 'Menu', retry: 'Retry', loading: 'Loading contest data…', connecting: 'Connecting…', unavailable: 'Server unavailable',
-    drop: 'or drop it here', browse: 'Choose a file', bytes: (n) => n.toLocaleString('en') + ' bytes',
-    closed: 'Submissions are closed. Check the results or try the demo.', problem: 'Could not load this page',
-    simSeal: 'Sealed in a simulated block', simReceipt: 'This receipt works only in this browser, because the simulated contest is kept here.',
-    simSubmit: 'This simulation gives you a temporary receipt. Use Try it to see judging and appeals.',
-    block: 'Block', seal: 'File fingerprint', compare: 'What gets compared', comparison: 'Your browser checks the file against the seal in your receipt and looks up the signed record.',
-    missingText: 'Check the address or return to the home page.', fileHere: 'Your file', simulatedBlock: (n) => 'The file matches the seal in simulated block ' + n + '.',
-    heroTitle: 'Olympiad results anyone can check',
-    heroSheet: 'Edit this sample solution',
-    heroSample: 'Let the five numbers leave remainders 0, 1 or 2 when divided by 3.',
-    heroNote: 'Change one letter and the whole ornament changes. That is how a swapped file gives itself away.',
-    limitsTitle: 'What a seal does not prove',
-    limits: 'A matching seal shows the file existed by that block. It cannot identify the author or prove that the solution is right or the judge was fair.',
-    submitTitle: 'Submit a work', taskTitle: 'The task', criteria: 'Judged on',
-    preparing: 'The rules and the task are being sealed in Zcash. Works open when both are in a block, usually within a few minutes.',
-    file: 'Your work', fileHint: 'Any file up to 4 MB. Do not write your name inside it.',
-    name: 'Your name or team', nameHint: 'Use a made-up name. Judges see a code, but results show the name.',
-    region: 'Region', regionHint: 'Judges from your region will not get your work.',
-    choose: 'Choose a region', send: 'Seal my work', sending: 'Sealing…',
-    regions: { Almaty: 'Almaty', Astana: 'Astana', Shymkent: 'Shymkent', Aktau: 'Aktau' },
-    receiptTitle: 'Your receipt',
-    states: {
-      queued: ['Accepted', 'The seal is waiting to be written to Zcash.'],
-      sending: ['Accepted', 'The seal is being written to Zcash.'],
-      sent: ['Sent to Zcash', 'Waiting for the next block. This usually takes from one to several minutes.'],
-      mined: ['Sealed in Zcash', ''],
-    },
-    minedText: (height) => `Your seal is in Zcash block ${height}.`,
-    noCode: 'Only the server can connect your name to the file before results. Judges see a separate code.',
-    save: 'Save the receipt', copy: 'Copy private code', copied: 'Code copied',
-    access: 'Open my receipt', privateCode: 'Private code', badCode: 'Enter the 64 characters of your private code.',
-    clipboardError: 'Copy the private code from the field below and keep it safe.',
-    linkNote: 'Keep this code private. Enter it on Submit a work to return after closing this tab.',
-    checkMine: 'Check a file', transaction: 'Transaction',
-    explorer: 'An explorer shows this transaction, but not what is written in it.',
-    checkTitle: 'Check a file', checkText: 'The comparison runs in your browser. The file is not uploaded.',
-    receiptFile: 'Receipt', receiptHint: 'The file you saved after submitting.', workFile: 'File to check',
-    receiptReady: 'Receipt loaded. Choose a file to replace it.',
-    check: 'Check a file', checking: 'Checking…',
-    okTitle: 'The file has not changed', okText: (height) => `It matches the seal in Zcash block ${height}.`,
-    changedTitle: 'This is not the same file', changedText: 'Its contents differ from the work that was sealed.',
-    absentTitle: 'The seal is not in a block yet', absentText: 'The file matches the receipt. No confirmed record was returned. Try again in a few minutes.',
-    fromReceipt: 'In the receipt', fromFile: 'In this file',
-    cheat: 'Change one byte and check again', cheated: 'One byte was changed in a copy. Your file is untouched.',
-    trust: 'Our server supplies the record. Your browser checks its signature.',
-    back: 'Back to the start', notFoundTitle: 'There is no such page',
-    errors: {
-      'not-open': 'Works are not being accepted right now.', 'empty-file': 'The file is empty. Choose another one.',
-      'file-too-big': 'The file is larger than 4 MB. Choose a smaller one.', 'bad-name': 'Enter a name of up to 80 characters.',
-      'bad-region': 'Choose a region from the list.', 'already-submitted': 'This page has already sent another work. Reload it to submit a new one.',
-      'too-many-requests': 'Too many requests from your network. Try again in an hour.', full: 'This demo has reached its limit of works.',
-      'not-found': 'No work found. Check your private code and try again.',
-      'bad-receipt': 'This is not a SealScore receipt. Choose the .json file you saved.',
-      'wrong-network': 'Open this receipt on the network where you submitted your work.',
-      'chain-offline': 'Zcash is not answering. Try again in a few minutes.',
-      offline: 'The server did not answer. Check the connection and try again.',
-      other: 'Something broke on the server. Try again in a minute.',
-    },
-    foot: 'A demo for Zcash Build Weekend. All judges and contestants here are invented.',
-  },
-  ru: {
-    navSubmit: 'Сдать работу', navCheck: 'Проверить файл', language: 'English',
-    testnet: (tip) => `Тестовая сеть Zcash, блок ${tip}`, simulation: 'Симуляция',
-    offline: 'Zcash не отвечает',
-    menu: 'Меню', retry: 'Повторить', loading: 'Загружаем данные олимпиады…', connecting: 'Подключаемся…', unavailable: 'Сервер недоступен',
-    drop: 'или перетащите его сюда', browse: 'Выберите файл', bytes: (n) => n.toLocaleString('ru') + ' байт',
-    closed: 'Приём работ закрыт. Посмотрите итоги или пройдите демо.', problem: 'Не удалось открыть страницу',
-    simSeal: 'Работа в блоке симуляции', simReceipt: 'Квитанция действует только в этом браузере: симуляция хранится здесь.',
-    simSubmit: 'В симуляции вы получите временную квитанцию. Чтобы оценить работы и подать апелляцию, нажмите «Попробовать».',
-    block: 'Блок', seal: 'Отпечаток файла', compare: 'Что мы сравниваем', comparison: 'Браузер сверит файл с печатью в квитанции и найдёт запись с подписью.',
-    missingText: 'Проверьте адрес или вернитесь на главную.', fileHere: 'Ваш файл', simulatedBlock: (n) => 'Файл совпал с печатью в блоке симуляции ' + n + '.',
-    heroTitle: 'Итоги олимпиады проверит каждый',
-    heroSheet: 'Измените текст решения',
-    heroSample: 'Пусть пять чисел дают при делении на 3 остатки 0, 1 или 2.',
-    heroNote: 'Измените одну букву, и поменяется весь узор. Так подменённый файл выдаёт себя.',
-    limitsTitle: 'Чего печать не доказывает',
-    limits: 'Печать подтверждает, что файл существовал к моменту записи блока. Она не доказывает авторство, правильность решения или честность судьи.',
-    submitTitle: 'Сдать работу', taskTitle: 'Задача', criteria: 'Что оценивают',
-    preparing: 'Правила и задача запечатываются в Zcash. Приём откроется, когда обе записи попадут в блок, обычно через несколько минут.',
-    file: 'Ваша работа', fileHint: 'Любой файл до 4 МБ. Не пишите внутри своё имя.',
-    name: 'Имя или команда', nameHint: 'Придумайте имя. Судьи видят код, а в итогах появится имя.',
-    region: 'Регион', regionHint: 'Судьи из вашего региона вашу работу не получат.',
-    choose: 'Выберите регион', send: 'Запечатать работу', sending: 'Запечатываем…',
-    regions: { Almaty: 'Алматы', Astana: 'Астана', Shymkent: 'Шымкент', Aktau: 'Актау' },
-    receiptTitle: 'Ваша квитанция',
-    states: {
-      queued: ['Работа принята', 'Печать ждёт записи в Zcash.'],
-      sending: ['Работа принята', 'Печать записывается в Zcash.'],
-      sent: ['Отправлено в Zcash', 'Ждём следующий блок. Обычно это занимает от одной до нескольких минут.'],
-      mined: ['Запечатано в Zcash', ''],
-    },
-    minedText: (height) => `Ваша печать в блоке Zcash ${height}.`,
-    noCode: 'До публикации итогов только сервер знает, чья это работа. Судьи видят другой код.',
-    save: 'Сохранить квитанцию', copy: 'Скопировать личный код', copied: 'Код скопирован',
-    access: 'Открыть квитанцию', privateCode: 'Личный код', badCode: 'Введите все 64 символа личного кода.',
-    clipboardError: 'Скопируйте личный код из поля ниже и сохраните его.',
-    linkNote: 'Никому не сообщайте код. Чтобы вернуться после закрытия вкладки, введите его на странице «Сдать работу».',
-    checkMine: 'Проверить файл', transaction: 'Транзакция',
-    explorer: 'В обозревателе видна сама транзакция, но не то, что в ней написано.',
-    checkTitle: 'Проверить файл', checkText: 'Сравнение идёт в вашем браузере. Файл никуда не отправляется.',
-    receiptFile: 'Квитанция', receiptHint: 'Файл, который вы сохранили после сдачи.', workFile: 'Файл для проверки',
-    receiptReady: 'Квитанция уже здесь. Можно выбрать другую.',
-    check: 'Проверить файл', checking: 'Проверяем…',
-    okTitle: 'Файл не изменился', okText: (height) => `Он совпал с печатью в блоке Zcash ${height}.`,
-    changedTitle: 'Это другой файл', changedText: 'Его содержимое отличается от работы, которую запечатали.',
-    absentTitle: 'Печати ещё нет в блоке', absentText: 'Файл совпал с квитанцией. Запись в блоке пока не найдена. Проверьте ещё раз через несколько минут.',
-    fromReceipt: 'В квитанции', fromFile: 'В этом файле',
-    cheat: 'Изменить один байт и проверить снова', cheated: 'Один байт изменён в копии. Ваш файл не тронут.',
-    trust: 'Наш сервер передаёт запись. Браузер проверяет её подпись.',
-    back: 'На главную', notFoundTitle: 'Такой страницы нет',
-    errors: {
-      'not-open': 'Сейчас работы не принимаются.', 'empty-file': 'Файл пустой. Выберите другой.',
-      'file-too-big': 'Файл больше 4 МБ. Выберите файл поменьше.', 'bad-name': 'Впишите имя не длиннее 80 символов.',
-      'bad-region': 'Выберите регион из списка.', 'already-submitted': 'С этой страницы уже сдана другая работа. Обновите её, чтобы сдать новую.',
-      'too-many-requests': 'Слишком много запросов из вашей сети. Попробуйте через час.', full: 'В этой демонстрации больше нет мест.',
-      'not-found': 'Работа не найдена. Проверьте личный код и попробуйте ещё раз.',
-      'bad-receipt': 'Это не квитанция SealScore. Выберите сохранённый файл .json.',
-      'wrong-network': 'Откройте квитанцию в той сети, где вы сдали работу.',
-      'chain-offline': 'Zcash не отвечает. Повторите проверку через несколько минут.',
-      offline: 'Сервер не ответил. Проверьте связь и попробуйте снова.',
-      other: 'На сервере что-то сломалось. Попробуйте через минуту.',
-    },
-    foot: 'Демонстрация для Zcash Build Weekend. Все судьи и участники здесь выдуманы.',
-  },
-};
+export const LANGUAGES = [['kk', 'Қазақша'], ['ru', 'Русский'], ['en', 'English']];
+const WORDS = { en, ru, kk };
 
-for (const code of ['en', 'ru']) {
-  Object.assign(words[code], contestWords[code]);
-  Object.assign(words[code].errors, contestErrors[code]);
+function first() {
+  try {
+    const saved = localStorage.getItem('lang');
+    if (WORDS[saved]) return saved;
+  } catch { /* no storage */ }
+  const browser = (navigator.language ?? 'en').slice(0, 2);
+  return WORDS[browser] ? browser : 'en';
 }
 
-const saved = () => { try { return localStorage.getItem('language'); } catch { return null; } };
-export let lang = saved() ?? (/^(ru|kk|ky|be|uk)/.test(navigator.language) ? 'ru' : 'en');
-export let t = words[lang];
+export let lang = first();
+/** Texts of the chosen language. A missing text falls back to English, never to a blank. */
+export let t = new Proxy(WORDS[lang], { get: (words, key) => words[key] ?? en[key] });
 
-export function switchLanguage() {
-  lang = lang === 'ru' ? 'en' : 'ru';
-  t = words[lang];
-  try { localStorage.setItem('language', lang); } catch { /* private mode */ }
+export function setLanguage(code) {
+  if (!WORDS[code]) return;
+  lang = code;
+  t = new Proxy(WORDS[code], { get: (words, key) => words[key] ?? en[key] });
+  try { localStorage.setItem('lang', code); } catch { /* this page only */ }
 }
-export const errorText = (code) => t.errors[code] ?? t.errors.other;
+
+/** Names saved in several languages ({ en, ru }) or in one (a string). */
+export const pick = (value) => (typeof value === 'string' ? value : value?.[lang] ?? value?.en ?? value?.ru ?? '');
+
+const LOCALE = { en: 'en-GB', ru: 'ru-RU', kk: 'kk-KZ' };
+export const when = (time) => new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+
+/** 57.14 in English, 57,14 in Russian and Kazakh. */
+export const points = (n) => n.toLocaleString(LOCALE[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export const errorText = (code) => t.errorTexts[code] ?? t.errorTexts.other;

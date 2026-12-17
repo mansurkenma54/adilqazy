@@ -1,61 +1,14 @@
-/** A simulated contest that this browser carries. The server keeps none of it. */
-function carrier(name, storage) {
-  let memory = null;
-  return {
-    get() { try { return storage().getItem(name) ?? memory; } catch { return memory; } },
-    set(state) {
-      memory = state;
-      try { if (state) storage().setItem(name, state); else storage().removeItem(name); } catch { /* this page only */ }
-    },
-  };
-}
-const trial = carrier('trial-state', () => sessionStorage);
-const simulated = carrier('simulation-state', () => localStorage);
-let inTrial = false;
-/** Sends the next requests to the visitor's private trial. */
-export const useTrial = (on) => { inTrial = on; };
-export const dropTrial = () => { inTrial = false; trial.set(null); };
+// Talks to the server. A copy of the site without Zcash keeps nothing: this browser
+// carries its own sandbox and sends it with every request.
 
-async function request(path, options = {}) {
-  const box = inTrial ? trial : simulated;
-  const state = box.get();
-  if (!state) {
-    if (inTrial) throw new Error('trial-over');
-    return send(path, options);
-  }
-  const form = new FormData();
-  form.set('state', state);
-  form.set('route', `${options.method ?? 'GET'} ${path}`);
-  const token = options.headers?.authorization?.slice('Bearer '.length);
-  if (token) form.set('token', token);
-  if (options.body) {
-    const content = new Response(options.body);
-    form.set('type', content.headers.get('content-type')); // a Blob would lower-case the form boundary
-    form.set('body', await content.blob());
-  }
-  try {
-    const answer = await send('/api/carried', { method: 'POST', body: form });
-    if (answer.state) box.set(answer.state);
-    return answer.result;
-  } catch (error) {
-    if (box === trial || error.message !== 'trial-over') throw error;
-    box.set(null); // an old simulation, or this address now serves Zcash
-    return send(path, options);
-  }
-}
+const SANDBOX = 'sealscore-sandbox';
+const storage = {
+  get() { try { return localStorage.getItem(SANDBOX); } catch { return memory; } },
+  set(state) { memory = state; try { localStorage.setItem(SANDBOX, state); } catch { /* this page only */ } },
+};
+let memory = null;
 
-let first = null;
-/** On a simulated site the first answer brings a contest for this browser to carry. */
-async function status() {
-  if (inTrial || simulated.get()) return request('/api/status');
-  first ??= send('/api/status').then((answer) => {
-    if (answer.state) simulated.set(answer.state);
-    return answer;
-  }).finally(() => { first = null; });
-  return first;
-}
-
-async function send(path, options) {
+async function send(path, options = {}) {
   let response;
   try {
     response = await fetch(path, options);
@@ -67,28 +20,60 @@ async function send(path, options) {
   return body;
 }
 
-const post = (path, body = {}, headers) => request(path, { method: 'POST', body: JSON.stringify(body), headers });
-const bearer = (token) => ({ authorization: `Bearer ${token}` });
+let status = null;
+export const getStatus = () => (status ??= send('/api/status').catch((error) => { status = null; throw error; }));
+export const isSandbox = async () => (await getStatus()).network === 'simulation';
+
+async function request(path, { method = 'GET', body, token } = {}) {
+  const headers = token ? { authorization: `Bearer ${token}` } : {};
+  if (!await isSandbox()) return send(path, { method, body, headers });
+  const form = new FormData();
+  const state = storage.get();
+  if (state) form.set('state', state);
+  form.set('route', `${method} ${path}`);
+  if (token) form.set('token', token);
+  if (body) {
+    const content = new Response(body);
+    form.set('type', content.headers.get('content-type')); // a Blob would lower-case the form boundary
+    form.set('body', await content.blob());
+  }
+  const answer = await send('/api/carried', { method: 'POST', body: form });
+  if (answer.state) storage.set(answer.state);
+  return answer.result;
+}
+
+const post = (path, data = {}, token) => request(path, { method: 'POST', body: JSON.stringify(data), token });
+const q = encodeURIComponent;
 
 export const api = {
-  status,
-  mine: (token) => request('/api/entries/mine', { headers: bearer(token) }),
-  find: (seal) => post('/api/records/find', { seal }),
-  results: () => (inTrial ? request : send)('/api/results'),
-  appeal: (token, criterion, text) => post('/api/appeals', { criterion, text }, bearer(token)),
-  desk: (seat) => request('/api/judge', { headers: bearer(seat) }),
-  sealBallot: (seat, memo) => post('/api/judge/seal', { memo }, bearer(seat)),
-  openBallot: (seat, ballot) => post('/api/judge/open', ballot, bearer(seat)),
-  async startTrial(lang) {
-    const { state } = await send('/api/trial', { method: 'POST', body: JSON.stringify({ lang }) });
-    trial.set(state);
-  },
-  closeTrial: () => post('/api/trial/close'),
-  finishTrial: () => post('/api/trial/finish'),
-  submit(token, file, claim) {
+  list: () => request('/api/olympiads'),
+  example: () => send('/api/example'),
+  view: (id) => request(`/api/olympiad?id=${q(id)}`),
+  task: (id) => request(`/api/olympiad/task?id=${q(id)}`),
+  results: (id) => request(`/api/olympiad/results?id=${q(id)}`),
+  find: (id, seal) => post('/api/olympiad/find', { id, seal }),
+  create(token, data, file, code) {
     const form = new FormData();
+    form.set('data', JSON.stringify(data));
+    if (file) form.set('file', file);
+    if (code) form.set('code', code);
+    return request('/api/olympiads', { method: 'POST', body: form, token });
+  },
+  manage: (token, step, data) => (step ? post(`/api/manage/${step}`, data, token) : request('/api/manage', { token })),
+  invitation: (token) => request('/api/invite', { token }),
+  accept: (invite, token, publicKey) => post('/api/invite/accept', { token, publicKey }, invite),
+  desk: (token) => request('/api/judge', { token }),
+  work: (token, code) => request(`/api/judge/work?code=${q(code)}`, { token }),
+  sealBallot: (token, memo) => post('/api/judge/seal', { memo }, token),
+  openBallot: (token, ballot) => post('/api/judge/open', ballot, token),
+  answer: (token, data) => post('/api/judge/answer', data, token),
+  submit(token, id, file, claim) {
+    const form = new FormData();
+    form.set('id', id);
     form.set('file', file);
     form.set('claim', JSON.stringify(claim));
-    return request('/api/entries', { method: 'POST', body: form, headers: bearer(token) });
+    return request('/api/entries', { method: 'POST', body: form, token });
   },
+  mine: (token) => request('/api/entries/mine', { token }),
+  appeal: (token, criterion, text) => post('/api/appeals', { criterion, text }, token),
 };

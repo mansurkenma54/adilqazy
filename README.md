@@ -5,9 +5,9 @@ block picks the jury, judges score codes instead of names, and corrections stay 
 
 Category: **III. Records & Verification**. Built for Zcash Build Weekend Kazakhstan 2026.
 
-**Three ways to check it quickly:** open https://sealscore.vercel.app, run the whole app without Zcash with
+**Three ways to check it quickly:** open https://sealscore.vercel.app, run it yourself with
 `npm run simulate`, or let
-`bash deploy/check.sh examples/testnet-olympiad.json` verify a real finished olympiad from the Zcash testnet.
+`bash deploy/check.sh examples/testnet-olympiad.json` verify a finished olympiad from the Zcash testnet.
 
 ![SealScore checks three places from the testnet olympiad](docs/design/home-1440.png)
 
@@ -22,21 +22,31 @@ the work which was judged is the work they handed in, that the jury was not chos
 scores were not changed afterwards, and that judges did not know the names. SealScore turns the first three
 into checks and makes the fourth harder to break: judges get codes, but the server still knows the names.
 
-1. **Submit.** The browser hashes the file and seals it. The participant keeps a receipt. A work can be sealed
-   only once, so the organiser cannot replace it.
-2. **Draw.** After submissions close, the hash of a later Zcash block decides who judges what. A judge
-   never gets a work from their own region, and the judges of one work come from different organisations.
-3. **Judge.** Every judge sees a different code for the same work and signs the hash of the file they were shown.
-   Scores are opened only after all of them are sealed. The median counts, so one unfair judge out of three
-   cannot push a score beyond what the other two gave.
-4. **Appeal.** A judge who has not seen the work answers. The argument, the old score, the new one and the reason
-   stay. In this demo a program plays that judge: it does not read the argument and adds one point.
-5. **Verify.** When the contest ends, everything except the files is published. Anyone can recompute the contest.
-   The button on the site does it with records our server supplies, which is quick but trusts the server to
-   show the right ones. `deploy/check.sh` reads them from Zcash itself and needs no trust in us.
+There are four roles, each with its own private link:
 
-It is for organisers of olympiads and contests with a jury, and for the participants who want to
-check them.
+1. **Organiser** writes the rules and the task. The draft is free and private. They invite judges with one-time
+   links and press **Seal the rules and open**: the rules, the judge list and a hidden task go to Zcash.
+2. **Judge** opens the invitation. Their browser creates a signing key and keeps it; only the public key goes to
+   the server, so neither the organiser nor the server can sign for them.
+3. **Participant** hands in a file. The browser computes its seal, Zcash keeps it, the participant keeps a receipt.
+4. **Anyone** can open the public page, and after the end recompute the whole olympiad.
+
+What happens in between:
+
+- **Draw.** After submissions close, the hash of a later Zcash block decides who judges what. A judge never
+  gets a work from their own group (region or class), and the judges of one work come from different schools.
+- **Judge.** Each judge sees a different code for the same work, scores every criterion from 0 to 7 with a reason,
+  and signs the hash of the file they were shown. Scores are sealed before anyone sees them, then opened.
+  The median counts, so one unfair judge out of three cannot pull a score past the other two.
+- **Appeal.** A drawn judge who has not seen the work answers with a new score and a reason. The old score stays.
+- **Result.** The organiser publishes it, and the olympiad's viewing key with it.
+
+A **practice olympiad** fills the missing people with program judges and six sample works, so a single person
+can go through the whole path on the testnet in about 15 minutes. It is marked `practice` in its sealed rules
+and on every page. The program judges use the same invitations, keys and API as people do.
+
+It is for organisers of school, city and regional olympiads in Kazakhstan, and for the participants who want to
+check them. The site is in Kazakh, Russian and English.
 
 ## Zcash Integration
 
@@ -54,8 +64,8 @@ The app talks to [zecd](https://github.com/zecrocks/zecd) over JSON-RPC in
 [packages/zecd/src/client.js](packages/zecd/src/client.js): `z_sendmany` writes up to 10 records in one
 shielded transaction, 1 zatoshi for each record plus the network fee, and `z_listtransactions` on a **viewing-only** wallet reads them back.
 The record format is described in [PROTOCOL.md](PROTOCOL.md). Transactions of a complete olympiad are
-listed in [PROOF.md](PROOF.md). The full version runs on the Zcash **testnet**; the trial and the Vercel copy use
-simulated blocks and say so.
+listed in [PROOF.md](PROOF.md). The full version runs on the Zcash **testnet**. The Vercel copy has no wallet: it runs a sandbox with
+simulated blocks in the visitor's browser and says so under the header of every page.
 
 ## What is where
 
@@ -63,8 +73,8 @@ simulated blocks and say so.
 | --- | --- |
 | [packages/core](packages/core) | The protocol: seals, records, draw, scores, verifier. Runs in the browser and in Node.js. |
 | [packages/zecd](packages/zecd) | Client for the Zcash wallet daemon |
-| [apps/server](apps/server) | Contest stages, encrypted storage, the queue that writes to Zcash, HTTP API |
-| [apps/web](apps/web) | The site in English and Russian, without a framework |
+| [apps/server](apps/server) | Roles and access links, olympiad stages, encrypted storage, the queue that writes to Zcash, HTTP API |
+| [apps/web](apps/web) | The site in Kazakh, Russian and English, without a framework |
 | [deploy](deploy) | Wallet setup, the independent check, server installation |
 | [examples](examples) | A finished olympiad from the testnet, ready to verify |
 
@@ -84,22 +94,20 @@ cp ~/adilqazy/app.env .env
 ```
 
 Send testnet coins to the printed address, for example from the
-[faucet](https://faucet.testnet.valargroup.dev). The demo olympiad costs about 0.0013 TAZ in fees.
+[faucet](https://faucet.testnet.valargroup.dev). A practice olympiad costs about 0.002 TAZ in fees.
 
 **To put it on a server:** `bash deploy/install.sh your.domain` as root on Ubuntu 24.04 or newer.
 
 ## Running
 
 ```bash
-npm run simulate                   # simulated blocks
+npm run simulate                   # sandbox: simulated blocks, nothing stored on the server
 ```
 
 Open the address it prints, usually http://127.0.0.1:3000. If that port is busy, it takes the next free one. To choose
 a port yourself: `PORT=4000 npm run simulate`, or in PowerShell `$env:PORT=4000; npm run simulate`.
-
-This version never contacts Zcash. The server keeps nothing: each visitor's browser carries the state of its own
-simulated contest, so several copies of the server can answer the same visitor. Its Results page shows a saved copy of an olympiad that really ran on
-the testnet. The same version can be put on Vercel with `vercel deploy`.
+The sandbox never contacts Zcash. Each visitor's browser carries its own olympiads, so several copies of the
+server can answer the same visitor. This is what runs on Vercel.
 
 The full version needs two terminals:
 
@@ -108,21 +116,9 @@ bash deploy/testnet-run.sh         # the two wallet daemons, keep this running
 npm start                          # the site on the Zcash testnet
 ```
 
-On the first start the server plays a whole demo olympiad on the testnet. It took about 15 minutes in our runs,
-because every stage waits for a block; a slow network makes it longer. After that it is on the Results page.
-
-Visitors submit works to a second contest, which the organiser runs with commands:
-
-```bash
-npm run contest -- status          # what stage it is in
-npm run contest -- close           # stop taking works; the draw and the scores follow
-npm run contest -- finish          # end appeals and publish the result
-npm run contest -- new             # start the next contest
-```
-
-Its judges are simulated too. Participants see their scores and can appeal on the page of their work. Save the receipt and keep the private
-code separately. To return in a new tab, choose **Submit a work**, then **Open my receipt** and enter the code.
-Older receipt links still work.
+Each olympiad uses its own Zcash address ("mailbox"). `deploy/testnet-init.sh` makes eight; to make more, stop the
+daemons and run `MAILBOXES=16 bash deploy/testnet-init.sh`. The last one is kept for `npm run check:testnet`.
+If `CREATE_CODE` is set in `.env`, creating an olympiad asks for that code, so strangers cannot spend your coins.
 
 ## Testing
 
@@ -130,18 +126,19 @@ Older receipt links still work.
 npm test                           # no Zcash needed
 ```
 
-Expected: `pass 87`, `fail 0`.
+Expected: `pass 81`, `fail 0`. The tests run whole olympiads through the HTTP API as separate people, check
+that a judge's private key never reaches the server, and try 32 ways of cheating that must be caught, among
+them a false record signed with the real olympiad key, a crash while sending and a chain reorganisation.
 
 ```bash
 bash deploy/check.sh examples/testnet-olympiad.json
 ```
 
-This checks an olympiad that ran on the testnet on 18 December 2026, **without our server, coins or
-a wallet of your own**. It needs Linux (or WSL), Node.js and zecd in `/opt/zecd`. The script creates a fresh viewing-only
-wallet from the published key, reads the records from the testnet and recomputes the contest. Expected: nine
-lines starting with `OK` and `Everything matches.` Change any score in the file and it answers `FAIL`.
-The Results page offers the same file for its own olympiad. A participant can add their receipt as a second
-argument to check that their own work is in the result.
+This checks an olympiad that ran on the testnet, **without our server, coins or a wallet of your own**. It needs
+Linux (or WSL), Node.js and zecd in `/opt/zecd`. The script creates a fresh viewing-only wallet from the published
+key, reads the records from the testnet and recomputes the olympiad. Expected: nine lines starting with `OK` and
+`Everything matches.` Change any score in the file and it answers `FAIL`. Every finished olympiad offers the same
+file on its page. A participant can add their receipt as a second argument to check that their own work is in it.
 
 ```bash
 npm run check:testnet              # seals two files on the testnet, needs coins
@@ -149,43 +146,44 @@ npm run check:testnet              # seals two files on the testnet, needs coins
 
 Expected: four lines starting with `OK`, usually after the next block. It gives up after 15 minutes.
 
-By hand, with `npm run simulate`: open **Try it**, hand in the work, close submissions, score the works, open
-the scores, send the appeal, open the result. The panel above the standings, on both desktop and mobile, says *Everything matches*. Each
-of the eight buttons under *Now try to cheat* changes it to *Cheating found* and names the failed check.
+By hand, in the sandbox or on the testnet:
 
-The tests cover complete contests, 32 ways of cheating that must be caught, among them an organiser who signs the false
-record with the real contest key, a judge who never opens
-the scores, a crash while sending, a lost reply, a chain reorganisation and an expired transaction.
+1. **Create an olympiad** → **Fill with an example** → **Create the draft**. Expected: the organiser page, stage 1 of 5.
+2. Add yourself as a judge, open your invitation link, **Accept**. Expected: "Accepted, key registered" on the organiser page.
+3. **No judges at hand? Run a practice olympiad** → **Add practice judges**, then **Seal the rules and open**. Expected: within 1–3 minutes on the testnet
+   the records RULES and TASK show a block number and a link to the block explorer.
+4. **Add 6 practice works**, then on the public page hand in a file of your own. Expected: a receipt with a block.
+5. **Close submissions**. Your judge page lists works under codes. Score them and **Seal my scores**.
+6. On your work's page appeal one criterion. Expected: a drawn judge answers, the old and new score both stay.
+7. **Publish the result**. Expected: the public page says *The result is confirmed* and *9 of 9 checks passed*.
+   Under **Test the check: change a copy** every button makes the same check fail and name what changed.
 
 ## Limitations
 
-- It is a testnet prototype. All the judges and works in the demo are invented, and the server holds the keys
-  of the simulated judges. A real judge would keep their own key.
-- The trial on the site uses simulated blocks, so that nobody has to wait. It says so on the trial pages.
+- It runs on the Zcash testnet. Moving to the main network needs only other settings, but nobody has paid real fees for it yet.
+- The sandbox on Vercel simulates blocks in the visitor's browser and says so. Its olympiads are not on Zcash.
 - The check in the browser trusts our server to supply the records and the block hash. `deploy/check.sh` does not.
-- If scores are missing, the organiser says which judge did not open them. Zcash cannot show whether that is true, so
-  the result names these judges and the reader should ask them.
-- The server knows whose work is whose and can read the files, because it has to show them to the judges.
-- Zcash proves that a record is unchanged and when it was written. It does not prove that a person is the
-  real author, or that a judge is fair.
+- The server knows whose work is whose and can read the files, because it has to show them to judges.
+  Judges see only codes.
+- A judge's key lives in their browser. If they clear it without the backup file, they cannot sign any more.
+- If a judge never opens their scores, the result names that judge. Zcash cannot show why.
+- Zcash proves that a record is unchanged and when it was written. It does not prove who the real author is,
+  or that a judge is fair.
 - A participant can still tell a judge what they wrote. Codes make this harder, not impossible.
 - It has had no independent security review. See [SECURITY.md](SECURITY.md).
 
 ## Demo
 
-**https://sealscore.vercel.app** (simulated blocks; the Results page shows the testnet olympiad)
+**https://sealscore.vercel.app** (sandbox, simulated blocks; **See a finished one** shows the olympiad that ran on the testnet)
 
 <!-- TODO: video -->
-
-1. Open **Try it**, hand in a work, take a judge's seat, appeal, then press the buttons that cheat.
-2. Open **Results** to see an olympiad whose records are on the Zcash testnet.
 
 ![Results of an olympiad recomputed in the browser](docs/design/results-1440.png)
 
 ## What was made when, and by whom
 
 - Design decisions, code and texts were written with AI assistants, directed and checked by the team: Claude by
-  Anthropic for the protocol and the app, Codex by OpenAI for the current look of the site and the logo.
+  Anthropic for the protocol and the app, Codex by OpenAI for an earlier look of the site and the logo.
 - Ready-made: zecd by zecrocks, Node.js, and Caddy on the server. All code in this repository is our own.
 - The idea builds on earlier work: random juries in [Kleros](https://kleros.io) and sealed scores in
   [ChainJudge](https://github.com/SakthiQ/blockchain-project). New here is the whole path of an olympiad, with

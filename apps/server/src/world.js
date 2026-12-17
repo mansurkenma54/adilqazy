@@ -1,28 +1,33 @@
 // A world is one database, one chain and the contests on them. The main world uses
 // Zcash. Simulated ones are small and travel with the visitor, see carried.js.
 
+import { Assistants } from './assistants.js';
 import { Contests } from './contests.js';
 import { Sealer } from './sealer.js';
 
 export class World {
   #timer;
-  #running = false;
-  constructor({ store, chain, log = console }) {
+  #running = null;
+  constructor({ store, chain, log = console, maxFile }) {
     Object.assign(this, { store, chain, log });
-    this.contests = new Contests({ store, chain });
+    this.contests = new Contests({ store, chain, maxFile });
+    this.assistants = new Assistants({ contests: this.contests });
     this.sealer = new Sealer({ store, chain, log });
   }
 
-  async step() {
-    if (this.#running) return;
-    this.#running = true;
+  /** One pass over the queue, the stages and the assistants. A second caller waits for the running one. */
+  step() {
+    this.#running ??= this.#pass().finally(() => { this.#running = null; });
+    return this.#running;
+  }
+  async #pass() {
     try {
       await this.sealer.step();
-      if (!this.sealer.problem) await this.contests.tick();
+      if (this.sealer.problem) return;
+      await this.contests.tick();
+      await this.assistants.step();
     } catch (error) {
       if (error.message !== 'busy') this.log.error(error); // busy: the next step tries again
-    } finally {
-      this.#running = false;
     }
   }
   start(everyMs) {

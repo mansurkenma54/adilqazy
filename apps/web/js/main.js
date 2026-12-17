@@ -1,79 +1,93 @@
-import { api } from './api.js';
+import { getStatus } from './api.js';
 import { h } from './dom.js';
-import { lang, switchLanguage, t } from './i18n.js';
-import * as pages from './pages.js';
-import { results } from './results.js';
-import { trial } from './trial.js';
-import { icon, loading } from './ui.js';
+import { LANGUAGES, lang, setLanguage, t } from './i18n.js';
+import { places } from './places.js';
+import { icon, loading, now, page } from './ui.js';
 
 const main = document.getElementById('main');
-const routes = { '': pages.home, try: trial, results, submit: pages.submit, work: pages.work, check: pages.check };
+const load = {
+  '': () => import('./home.js').then((m) => m.home),
+  new: () => import('./create.js').then((m) => m.create),
+  manage: () => import('./manage.js').then((m) => m.manage),
+  o: () => import('./olympiad.js').then((m) => m.olympiad),
+  work: () => import('./work.js').then((m) => m.work),
+  invite: () => import('./judge.js').then((m) => m.invite),
+  judge: () => import('./judge.js').then((m) => m.desk),
+  check: () => import('./check.js').then((m) => m.check),
+  me: () => import('./me.js').then((m) => m.me),
+  example: () => import('./results.js').then((m) => m.example),
+};
 let visit = 0;
 let leave = () => {};
 
-function frame(name) {
-  const link = (page, text, kind = '') => h('a' + kind, {
-    href: '#/' + page, 'aria-current': name === page ? 'page' : undefined,
-  }, text);
+function header(name) {
+  const link = (to, text) => h('a', { href: `#/${to}`, 'aria-current': name === to ? 'page' : undefined }, text);
+  const count = places.all().length;
   const network = h('span.network', { role: 'status' }, t.connecting);
   const nav = h('nav', { id: 'navigation', 'aria-label': t.menu },
-    link('results', t.navResults), link('submit', t.navSubmit), link('check', t.navCheck));
-  const menu = h('button.menu', { 'aria-label': t.menu, 'aria-controls': nav.id, 'aria-expanded': 'false' }, icon('menu'));
-  function toggle(open) {
+    link('', t.navOlympiads), link('check', t.navCheck),
+    h('a', { href: '#/me', 'aria-current': name === 'me' ? 'page' : undefined }, t.navMine, count > 0 && h('span.count', String(count))));
+  const menu = h('button.menu', { type: 'button', 'aria-label': t.menu, 'aria-controls': nav.id, 'aria-expanded': 'false' }, icon('menu'));
+  const toggle = (open) => {
     menu.setAttribute('aria-expanded', String(open));
-    nav.classList.toggle('expanded', open);
+    nav.classList.toggle('open', open);
     menu.replaceChildren(icon(open ? 'close' : 'menu'));
-  }
-  menu.onclick = () => toggle(!nav.classList.contains('expanded'));
+  };
+  menu.onclick = () => toggle(!nav.classList.contains('open'));
   nav.onclick = () => toggle(false);
-  const header = document.getElementById('top');
-  header.onkeydown = (event) => {
-    if (event.key === 'Escape' && nav.classList.contains('expanded')) { toggle(false); menu.focus(); }
-  };
-  document.documentElement.lang = lang;
-  header.replaceChildren(h('div.wrap.bar',
-    h('a.brand', { href: '#/' }, h('img', { src: '/icon.svg', width: 42, height: 42, alt: '' }), 'SealScore'),
-    menu, nav, network, h('button.language', {
-      'aria-label': t.language, lang: lang === 'ru' ? 'en' : 'ru',
-      onclick: () => { switchLanguage(); show(); },
-    }, icon('globe'), lang === 'ru' ? 'EN' : 'RU'), link('try', t.navTry, '.button')));
-  document.getElementById('foot').replaceChildren(h('div.wrap', h('strong', 'SealScore'), h('p', t.foot)));
-  const status = (label, down = false) => {
-    network.classList.toggle('error', down);
-    network.replaceChildren(icon(down ? 'alert' : 'blocks'), label);
-    if (down) network.append(h('button.link', { onclick: () => show() }, t.retry));
-  };
-  if (name === 'try') return status(t.simulation);
-  api.status().then((s) => {
-    if (s.network === 'simulation') status(t.simulation);
-    else if (s.tip && !s.problem) status(t.testnet(s.tip));
-    else status(t.offline, true);
-  }, () => status(t.unavailable, true));
+  const language = h('select.language', { 'aria-label': t.language, onchange: (e) => { setLanguage(e.target.value); show(); } },
+    LANGUAGES.map(([code, label]) => h('option', { value: code, selected: code === lang }, label)));
+  document.getElementById('top').replaceChildren(h('div.wrap.bar',
+    h('a.brand', { href: '#/' }, h('img', { src: '/icon.svg', width: 32, height: 32, alt: '' }), 'SealScore'),
+    nav, network, language, menu,
+    h('a.button.small.create', { href: '#/new' }, icon('plus'), t.navCreate)));
+  getStatus().then((s) => {
+    network.classList.toggle('sandbox', s.network === 'simulation');
+    network.classList.toggle('down', s.network !== 'simulation' && (!s.tip || s.problem));
+    const label = s.network === 'simulation' ? t.sandbox : s.tip && !s.problem ? t.testnet(s.tip) : t.zcashDown;
+    network.replaceChildren(h('span.pulse'), h('span.network-label', label));
+    network.title = s.network === 'simulation' ? t.sandboxHint : label;
+    // Without Zcash every page says so once, under the header, instead of in every sentence.
+    if (s.network === 'simulation') document.getElementById('top').append(h('p.sandbox-strip', h('span.wrap', icon('alert'), t.sandboxStrip)));
+  }, () => network.replaceChildren(t.serverDown));
+  document.getElementById('foot').replaceChildren(h('div.wrap.foot-row',
+    h('p', h('strong', 'SealScore'), ' ', t.foot),
+    h('p', h('a', { href: 'https://github.com/mansurkenma54/adilqazy', rel: 'noopener' }, t.source))));
 }
 
-async function show({ quiet = false } = {}) {
+export async function show({ quiet = false } = {}) {
   const mine = ++visit;
   leave();
   leave = () => {};
-  const [name = '', param] = location.hash.replace(/^#\//, '').split('/');
-  if (!quiet) { frame(name); main.replaceChildren(loading()); }
+  const [name = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  document.documentElement.lang = lang === 'kk' ? 'kk' : lang;
+  if (!quiet) {
+    header(name);
+    main.replaceChildren(loading());
+  }
   let content;
   try {
-    const page = Object.hasOwn(routes, name) ? routes[name] : pages.missing;
-    content = await page({
-      param, refresh: (moved) => mine === visit && show({ quiet: !moved }),
-      onLeave: (run) => {
-        if (mine === visit) leave = run;
-        else run();
-      },
+    if (!Object.hasOwn(load, name)) throw new Error('no-page');
+    const render = await load[name]();
+    content = await render({
+      param,
+      refresh: () => mine === visit && show({ quiet: true }),
+      go: (hash) => { location.hash = hash; },
+      onLeave: (run) => { if (mine === visit) leave = run; else run(); },
     });
   } catch (error) {
-    content = pages.failed(error, () => show());
+    content = page(now(error.message === 'no-page' ? t.noPage : t.failed, t.errorTexts[error.message] ?? t.failedText,
+      h('a.button', { href: '#/' }, t.toStart), h('button.button.quiet', { type: 'button', onclick: () => show() }, t.retry)));
   }
   if (mine !== visit) return;
+  // A quiet refresh keeps what the person is typing: only pages that allow it are redrawn.
+  if (quiet && main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
   main.replaceChildren(...content);
-  document.title = (main.querySelector('h1')?.textContent || t.navResults) + ' — SealScore';
-  if (!quiet) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  document.title = `${main.querySelector('h1')?.textContent || 'SealScore'} | SealScore`;
+  if (!quiet) {
+    window.scrollTo(0, 0);
+    main.focus({ preventScroll: true });
+  }
 }
 
 window.addEventListener('hashchange', () => show());
