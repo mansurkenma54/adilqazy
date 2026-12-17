@@ -12,13 +12,13 @@ const table = (head, rows) => h('div.scroll', h('table',
 
 function places(bundle) {
   const names = new Map(bundle.authors.map((a) => [a.entry, a]));
-  return table([t.place, t.who, ...bundle.rules.criteria.map((c) => c.name[lang]), t.total],
+  return table([t.place, t.who, t.total, ...bundle.rules.criteria.map((c) => c.name[lang])],
     bundle.result.map((row) => h('tr',
       h('td.place', String(row.place)),
       h('th', { scope: 'row' }, names.get(row.entry)?.name ?? '?'),
+      h('td.total', String(row.total)),
       row.criteria.map((c) => h('td', c.before === c.final ? String(c.final)
-        : [h('s', String(c.before)), ' ', h('strong', String(c.final))])),
-      h('td.total', String(row.total)))));
+        : [h('s', String(c.before)), ' ', h('strong', String(c.final))])))));
 }
 
 function corrections(bundle) {

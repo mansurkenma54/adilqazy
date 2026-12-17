@@ -152,4 +152,8 @@ pre { margin: 0; padding: .8rem 1rem; background: var(--paper); overflow-x: auto
   .top > button { grid-area: 1 / 2; }
   .top > nav { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: .3rem 1.75rem; }
   .top > span, .top > p { grid-column: 1 / -1; margin: 0; }
+  th, td { padding-right: .55rem; font-size: .94rem; }
 }
+
+/* A wide table scrolls inside its own box and never widens the page. */
+.stack, .draw, .jury, .results-main, .results-side, .cheat, .act { grid-template-columns: minmax(0, 1fr); }
