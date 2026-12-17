@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { SimulatedChain } from '../src/chain.js';
 import { Sealer } from '../src/sealer.js';
 import { Store } from '../src/store.js';
-import { Trials, World } from '../src/world.js';
+import { World } from '../src/world.js';
 
 const quiet = { warn() {}, error() {}, log() {} };
 const setup = async () => {
@@ -27,7 +27,7 @@ describe('HTTP API', () => {
   let world; let server; let base;
   before(async () => {
     world = await setup();
-    server = createApp({ world, trials: new Trials({ log: quiet }), submitLimit: 1000, trialLimit: 1000, log: quiet }).listen(0, '127.0.0.1');
+    server = createApp({ world, submitLimit: 1000, trialLimit: 1000, log: quiet }).listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
   });
@@ -100,7 +100,7 @@ describe('HTTP API', () => {
     assert.equal((await submit(utf8('x'), randomHex(), { region: 'Mars' })).body.error, 'bad-region');
     assert.equal((await submit(utf8('x'), randomHex(), { name: ' ' })).body.error, 'bad-name');
     assert.equal((await submit(utf8('x'), 'short')).code, 401);
-    assert.equal((await submit(new Uint8Array(5 * 1024 * 1024 + 1))).code, 413);
+    assert.equal((await submit(new Uint8Array(4 * 1024 * 1024 + 1))).code, 413);
     assert.equal((await fetch(`${base}/api/entries`, { method: 'POST', body: 'junk' })).status, 400);
     assert.equal((await fetch(`${base}/api/records/find`, { method: 'POST', body: '{' })).status, 400);
   });

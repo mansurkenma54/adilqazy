@@ -97,7 +97,8 @@ npm run simulate                   # simulated blocks
 Open the address it prints, usually http://127.0.0.1:3000. If that port is busy, it takes the next free one. To choose
 a port yourself: `PORT=4000 npm run simulate`, or in PowerShell `$env:PORT=4000; npm run simulate`.
 
-This version never contacts Zcash. Its Results page shows a saved copy of an olympiad that really ran on
+This version never contacts Zcash. The server keeps nothing: each visitor's browser carries the state of its own
+simulated contest, so several copies of the server can answer the same visitor. Its Results page shows a saved copy of an olympiad that really ran on
 the testnet. The same version can be put on Vercel with `vercel deploy`.
 
 The full version needs two terminals:
@@ -129,7 +130,7 @@ Older receipt links still work.
 npm test                           # no Zcash needed
 ```
 
-Expected: `pass 86`, `fail 0`.
+Expected: `pass 87`, `fail 0`.
 
 ```bash
 bash deploy/check.sh examples/testnet-olympiad.json

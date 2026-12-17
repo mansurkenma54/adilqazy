@@ -1,7 +1,7 @@
 // One visitor plays every role in a private, simulated olympiad.
 
 import { contestIdFor, createMemo, randomHex, seal, sha256, utf8 } from '/core/index.js';
-import { api, useTrial } from './api.js';
+import { api, dropTrial, useTrial } from './api.js';
 import { h } from './dom.js';
 import { lang, t } from './i18n.js';
 import { ornament } from './ornament.js';
@@ -13,7 +13,7 @@ const load = () => { try { return JSON.parse(sessionStorage.getItem('trial')); }
 const save = (state) => { try { sessionStorage.setItem('trial', JSON.stringify(state)); } catch { /* kept in memory only */ } };
 let state = load();
 const keep = (change) => { state = { ...state, ...change }; save(state); };
-const forget = () => { state = null; useTrial(null); try { sessionStorage.removeItem('trial'); } catch { /* nothing to remove */ } };
+const forget = () => { state = null; dropTrial(); try { sessionStorage.removeItem('trial'); } catch { /* nothing to remove */ } };
 
 const STEP = { open: 0, closing: 1, judging: 1, appeals: 3, sealing: 4, finished: 4 };
 const judgeName = (name) => t.judge(name.replace(/\D/g, ''));
@@ -26,9 +26,9 @@ function button(label, busy, run, kind = '') {
 }
 
 export async function trial({ refresh, onLeave }) {
-  onLeave(() => useTrial(null));
+  onLeave(() => useTrial(false));
   if (!state) return intro(refresh);
-  useTrial(state.id);
+  useTrial(true);
   let contest;
   try {
     ({ contest } = await api.status());
@@ -58,7 +58,8 @@ const intro = (refresh, expired = false) => [h('section.intro.two',
   h('div.stack', expired && h('p.error', { role: 'alert' }, t.trialLost),
     h('h1', t.trialTitle), h('p.lead', t.trialIntro), h('p.hint', t.simulated),
     h('div.actions', button(t.start, t.starting, async () => {
-      state = { id: (await api.startTrial(lang)).id };
+      await api.startTrial(lang);
+      state = { id: randomHex(8) };
       save(state);
       refresh(true);
     }), h('span.duration', icon('time'), t.duration))),

@@ -54,7 +54,7 @@ export async function submit({ refresh, onLeave }) {
   const send = action(button, t.sending, error, async () => {
     const work = upload.file.files[0];
     if (!work?.size) throw new Error('empty-file');
-    if (work.size > 5 * 1024 * 1024) throw new Error('file-too-big');
+    if (work.size > 4 * 1024 * 1024) throw new Error('file-too-big');
     const id = await contestIdFor(contest.contestKey);
     const author = { name: name.value.trim(), region: region.value };
     const authorHash = await seal('author', id, author, authorNonce);

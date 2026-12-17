@@ -1,5 +1,5 @@
 // The simulated version of the site on Vercel. Wallet daemons cannot run there, so it
-// never writes to Zcash. Trials live in memory and may end when Vercel stops the process.
+// never writes to Zcash. Vercel runs several copies at once, so the browser carries the state.
 
 import { createHandler } from '../apps/server/src/app.js';
 import { simulation } from '../apps/server/src/simulation.js';

@@ -4,7 +4,10 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { newSimulation, pack, unpack } from './carried.js';
 import { MAX_FILE_BYTES, UserError } from './contests.js';
+
+const MAX_STATE_BYTES = 1024 * 1024;
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const STATIC = [
@@ -53,26 +56,27 @@ const readJson = async (request) => {
   }
 };
 
-const bearer = (request) => /^Bearer ([0-9a-f]{64})$/.exec(request.headers.authorization ?? '')?.[1];
+const TOKEN = /^(?:Bearer )?([0-9a-f]{64})$/;
+const bearer = (request) => TOKEN.exec(request.headers.authorization ?? '')?.[1];
 
 /**
  * `snapshot` is a saved finished contest. The simulation shows it on the results page,
  * because it has no Zcash connection to read a real one from.
  */
-export function createHandler({ world: mainWorld, trials, snapshot, trustProxy = false, submitLimit = 10, trialLimit = 20, log = console }) {
+export function createHandler({ world: mainWorld, snapshot, trustProxy = false, submitLimit = 10, trialLimit = 20, log = console }) {
   const limitSubmit = limiter(submitLimit, 60 * 60_000);
   const limitTrial = limiter(trialLimit, 60 * 60_000);
   const limitApi = limiter(300, 60_000);
 
   const live = (world) => {
-    const contest = world.contests.latest(world === mainWorld ? 'live' : 'trial');
+    const contest = world.contests.latest('trial') ?? world.contests.latest('live');
     if (!contest) throw new UserError('not-open', 409);
     return contest.id;
   };
   const trialOnly = (world) => {
-    if (world === mainWorld) throw new UserError('not-found', 404);
+    if (!world.contests.latest('trial')) throw new UserError('not-found', 404);
   };
-  /** Trial blocks are simulated, so a trial never has to wait. */
+  /** Simulated blocks come at once, so nobody has to wait. */
   const settle = (world) => (world === mainWorld && !snapshot ? void world.step() : world.settle());
 
   const routes = {
@@ -81,9 +85,10 @@ export function createHandler({ world: mainWorld, trials, snapshot, trustProxy =
       tip: await world.chain.tip().catch(() => null),
       problem: Boolean(world.sealer.problem),
       contest: world.contests.publicView(live(world)),
+      ...(snapshot && world === mainWorld && { state: pack(world) }), // the browser carries it from here
     }),
     'POST /api/entries': async ({ world, request, address, token }) => {
-      limitSubmit(address);
+      if (world === mainWorld) limitSubmit(address); // a carried contest takes no space here
       const body = await readBody(request, MAX_FILE_BYTES + 64 * 1024);
       let form; let claim;
       try {
@@ -130,7 +135,9 @@ export function createHandler({ world: mainWorld, trials, snapshot, trustProxy =
 
     'POST /api/trial': async ({ request, address }) => {
       limitTrial(address);
-      return { id: await trials.start((await readJson(request)).lang) };
+      const { lang } = await readJson(request);
+      const world = await newSimulation({ kind: 'trial', lang: lang === 'ru' ? 'ru' : 'en', log });
+      try { return { state: pack(world) }; } finally { world.stop(); }
     },
     'POST /api/trial/close': async ({ world }) => {
       trialOnly(world);
@@ -144,7 +151,39 @@ export function createHandler({ world: mainWorld, trials, snapshot, trustProxy =
       await world.settle();
       return {};
     },
+    'POST /api/carried': ({ request, address }) => carry(request, address),
   };
+  const CARRIED_ROUTES = Object.keys(routes).filter((name) => !['POST /api/trial', 'POST /api/carried'].includes(name));
+
+  /** Runs one request inside the simulated contest that came with it, and returns what changed. */
+  async function carry(request, address) {
+    const body = await readBody(request, MAX_FILE_BYTES + 128 * 1024 + MAX_STATE_BYTES);
+    let form;
+    try {
+      form = await new Response(body, { headers: { 'content-type': request.headers['content-type'] } }).formData();
+    } catch {
+      throw new UserError('bad-request');
+    }
+    const state = form.get('state');
+    const route = CARRIED_ROUTES.includes(form.get('route')) && routes[form.get('route')];
+    if (typeof state !== 'string' || !route) throw new UserError('bad-request');
+    if (state.length > MAX_STATE_BYTES) throw new UserError('full', 413);
+    const world = unpack(state, log);
+    try {
+      // A server on Zcash has its own open contest, so it takes only trials.
+      if (!snapshot && !world.contests.latest('trial')) throw new UserError('trial-over', 404);
+      const content = form.get('body');
+      const inner = {
+        headers: { 'content-type': String(form.get('type')) },
+        async* [Symbol.asyncIterator]() { if (content) yield Buffer.from(await content.arrayBuffer()); },
+      };
+      const result = await route({ world, request: inner, address, token: TOKEN.exec(form.get('token') ?? '')?.[1] });
+      const changed = pack(world);
+      return { result, ...(changed !== state && { state: changed }) };
+    } finally {
+      world.stop();
+    }
+  }
 
   async function serveFile(path, response) {
     const [prefix, folder] = STATIC.find(([start]) => path.startsWith(start));
@@ -167,9 +206,7 @@ export function createHandler({ world: mainWorld, trials, snapshot, trustProxy =
       }
       if (!route) throw new UserError('not-found', 404);
       limitApi(address);
-      const trial = request.headers['x-trial'];
-      const world = trial ? trials.get(trial) : mainWorld;
-      const result = await route({ world, request, address, token: bearer(request) });
+      const result = await route({ world: mainWorld, request, address, token: bearer(request) });
       response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
         .end(JSON.stringify(result));
     } catch (error) {

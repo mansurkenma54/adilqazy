@@ -4,9 +4,10 @@ import {
   contestIdFor, createMemo, createSigner, randomHex, seal, sha256, utf8, verifyContest,
 } from '../../../packages/core/src/index.js';
 import { createApp } from '../src/app.js';
+import { newSimulation, pack } from '../src/carried.js';
 import { SimulatedChain } from '../src/chain.js';
 import { Store } from '../src/store.js';
-import { Trials, World } from '../src/world.js';
+import { World } from '../src/world.js';
 
 const quiet = { warn() {}, error(e) { throw e; }, log() {} };
 const newWorld = () => new World({ store: new Store(':memory:', '22'.repeat(32)), chain: new SimulatedChain(), log: quiet });
@@ -80,16 +81,30 @@ it('waits for late judges when a work has too few scores', async () => {
 describe('a visitor plays the whole trial over HTTP', () => {
   let server; let base; let trial; let token; let seat; let desk; let ballot;
   const call = async (path, { method = 'GET', body, key, plain } = {}) => {
-    const response = await fetch(base + path, {
-      method, body: plain ? body : body && JSON.stringify(body),
-      headers: { ...(trial && { 'x-trial': trial }), ...(key && { authorization: `Bearer ${key}` }) },
-    });
-    return { code: response.status, body: await response.json() };
+    const content = plain ? body : body && JSON.stringify(body);
+    if (!trial) {
+      const response = await fetch(base + path, { method, body: content, headers: key && { authorization: `Bearer ${key}` } });
+      return { code: response.status, body: await response.json() };
+    }
+    const form = new FormData();
+    form.set('state', trial);
+    form.set('route', `${method} ${path}`);
+    if (key) form.set('token', key);
+    if (content) {
+      const sent = new Response(content);
+      form.set('type', sent.headers.get('content-type'));
+      form.set('body', await sent.blob());
+    }
+    const response = await fetch(`${base}/api/carried`, { method: 'POST', body: form });
+    const answer = await response.json();
+    if (method === 'GET') assert.equal(answer.state, undefined, 'reading must not change the state');
+    trial = answer.state ?? trial;
+    return { code: response.status, body: answer.result ?? answer };
   };
   const stage = async () => (await call('/api/status')).body.contest.stage;
 
   before(async () => {
-    server = createApp({ world: newWorld(), trials: new Trials({ log: quiet }), submitLimit: 1000, trialLimit: 1000, log: quiet })
+    server = createApp({ world: newWorld(), submitLimit: 1000, trialLimit: 1000, log: quiet })
       .listen(0, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     base = `http://127.0.0.1:${server.address().port}`;
@@ -97,7 +112,8 @@ describe('a visitor plays the whole trial over HTTP', () => {
   after(() => server.close());
 
   it('starts open, labelled as a simulation', async () => {
-    trial = (await call('/api/trial', { method: 'POST', body: { lang: 'ru' } })).body.id;
+    trial = (await call('/api/trial', { method: 'POST', body: { lang: 'ru' } })).body.state;
+    assert.ok(trial.length < 200_000, `the browser carries ${trial.length} characters`);
     const { body } = await call('/api/status');
     assert.equal(body.network, 'simulation');
     assert.equal(body.contest.stage, 'open');
@@ -145,8 +161,8 @@ describe('a visitor plays the whole trial over HTTP', () => {
     const send = (key) => createMemo('BALLOT', desk.contest, { judge: desk.judge, seal: value }, key)
       .then((memo) => call('/api/judge/seal', { method: 'POST', body: { memo }, key: seat }));
     assert.equal((await send((await createSigner()).privateKey)).body.error, 'bad-seal');
-    const twice = await Promise.all([send(desk.privateKey), send(desk.privateKey)]);
-    assert.deepEqual(twice.map((r) => r.code).sort(), [200, 409]);
+    assert.equal((await send(desk.privateKey)).code, 200);
+    assert.equal((await send(desk.privateKey)).code, 409);
     assert.equal(await stage(), 'judging');
   });
 
@@ -186,14 +202,34 @@ describe('a visitor plays the whole trial over HTTP', () => {
 
   it('keeps trials apart from each other and from Zcash', async () => {
     const mine = trial;
-    trial = (await call('/api/trial', { method: 'POST', body: {} })).body.id;
+    trial = null;
+    trial = (await call('/api/trial', { method: 'POST', body: {} })).body.state;
     assert.equal((await call('/api/judge', { key: seat })).code, 404);
     assert.equal((await call('/api/results')).code, 404);
     trial = null;
     assert.equal((await call('/api/trial/close', { method: 'POST' })).code, 404);
-    trial = randomHex();
-    assert.equal((await call('/api/status')).body.error, 'trial-over');
+    const live = pack(await newSimulation({ kind: 'live', log: quiet })); // this server has its own
+    const broken = JSON.stringify({ ...JSON.parse(mine), rows: {} });
+    for (const bad of ['', 'junk', '{}', broken, live]) {
+      trial = bad || 'x';
+      assert.equal((await call('/api/status')).body.error, 'trial-over');
+    }
     trial = mine;
+    assert.equal((await call('/api/carried', { method: 'POST' })).body.error, 'bad-request');
+  });
+
+  it('continues on another copy of the server, as on Vercel', async () => {
+    const other = createApp({ world: newWorld(), log: quiet }).listen(0, '127.0.0.1');
+    await new Promise((resolve) => other.once('listening', resolve));
+    const here = base;
+    base = `http://127.0.0.1:${other.address().port}`;
+    try {
+      assert.equal(await stage(), 'finished');
+      assert.equal((await call('/api/entries/mine', { key: token })).code, 200);
+    } finally {
+      base = here;
+      other.close();
+    }
   });
 });
 

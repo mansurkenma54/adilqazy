@@ -51,11 +51,14 @@ export class ZcashChain {
 export class SimulatedChain {
   network = 'simulation';
   confirmations = 0;
-  #records = [];
-  #tip = 1000;
-  constructor({ blockMs = 0 } = {}) {
-    if (blockMs) setInterval(() => this.mine(), blockMs).unref();
+  #records;
+  #tip;
+  constructor({ tip = 1000, records = [] } = {}) {
+    if (!Number.isSafeInteger(tip)) throw new Error('bad block height');
+    this.#tip = tip;
+    this.#records = records;
   }
+  dump() { return { tip: this.#tip, records: this.#records }; }
   mine() {
     this.#tip += 1;
     for (const record of this.#records) record.height ??= this.#tip;

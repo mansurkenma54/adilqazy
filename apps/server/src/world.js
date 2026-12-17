@@ -1,11 +1,8 @@
 // A world is one database, one chain and the contests on them. The main world uses
-// Zcash. Each trial is its own small world with simulated blocks, kept in memory.
+// Zcash. Simulated ones are small and travel with the visitor, see carried.js.
 
-import { randomHex } from '../../../packages/core/src/index.js';
-import { SimulatedChain } from './chain.js';
-import { Contests, UserError } from './contests.js';
+import { Contests } from './contests.js';
 import { Sealer } from './sealer.js';
-import { Store } from './store.js';
 
 export class World {
   #timer;
@@ -48,38 +45,6 @@ export class World {
       await this.step();
       this.chain.mine();
       quiet = state() === before ? quiet + 1 : 0;
-    }
-  }
-}
-
-export class Trials {
-  #worlds = new Map();
-  constructor({ log = console, max = 200, lifeMs = 60 * 60_000 } = {}) {
-    Object.assign(this, { log, max, lifeMs });
-  }
-
-  async start(lang) {
-    this.#clean();
-    if (this.#worlds.size >= this.max) throw new UserError('full', 503);
-    const world = new World({ store: new Store(':memory:', randomHex()), chain: new SimulatedChain(), log: this.log });
-    const id = randomHex();
-    this.#worlds.set(id, { world, until: Date.now() + this.lifeMs });
-    const contest = await world.contests.create({ kind: 'trial', lang: lang === 'ru' ? 'ru' : 'en' });
-    await world.settle();
-    await world.contests.addSamples(contest, 5);
-    await world.settle();
-    return id;
-  }
-
-  get(id) {
-    this.#clean();
-    const found = this.#worlds.get(id);
-    if (!found) throw new UserError('trial-over', 404);
-    return found.world;
-  }
-  #clean() {
-    for (const [id, { world, until }] of this.#worlds) {
-      if (until < Date.now()) { world.stop(); this.#worlds.delete(id); }
     }
   }
 }

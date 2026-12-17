@@ -42,6 +42,14 @@ CREATE TABLE IF NOT EXISTS records (
 CREATE INDEX IF NOT EXISTS records_subject ON records(subject);
 `;
 
+/** Everything a simulated contest consists of. Only these columns are ever read from a visitor. */
+const CARRIED = {
+  contests: ['id', 'kind', 'stage', 'contest_key', 'public_data', 'private_data', 'created_at', 'mailbox'],
+  entries: ['id', 'contest_id', 'token_hash', 'version', 'file_hash', 'author_hash', 'nonce', 'seal', 'extension', 'author', 'file'],
+  records: ['id', 'contest_id', 'type', 'subject', 'memo', 'status', 'txid', 'height'],
+};
+const BLOBS = ['author', 'file'];
+
 export const tokenHash = (token) => createHash('sha256').update(token).digest('hex');
 
 export class Store {
@@ -84,6 +92,28 @@ export class Store {
   get(sql, ...values) { return this.db.prepare(sql).get(...values); }
   all(sql, ...values) { return this.db.prepare(sql).all(...values); }
   run(sql, ...values) { return this.db.prepare(sql).run(...values); }
+
+  /** The content as plain JSON, for a contest that the visitor's browser carries. */
+  dump() {
+    const rows = Object.fromEntries(Object.keys(CARRIED).map((table) => [table,
+      this.all(`SELECT * FROM ${table} ORDER BY rowid`).map((row) => Object.fromEntries(Object.entries(row).map(
+        ([name, value]) => [name, BLOBS.includes(name) ? Buffer.from(value).toString('base64') : value])))]));
+    // Works in an open contest are never shown to judges here, so the file itself can stay out.
+    for (const entry of rows.entries) {
+      if (rows.contests.find((c) => c.id === entry.contest_id).kind === 'live') entry.file = '';
+    }
+    return { key: this.#key.toString('hex'), rows };
+  }
+  load(rows) {
+    this.transaction(() => {
+      for (const [table, columns] of Object.entries(CARRIED)) {
+        const insert = this.db.prepare(`INSERT INTO ${table} (${columns}) VALUES (${columns.map(() => '?')})`);
+        for (const row of rows[table]) {
+          insert.run(...columns.map((name) => (BLOBS.includes(name) ? Buffer.from(row[name], 'base64') : row[name])));
+        }
+      }
+    });
+  }
 
   addRecord(contestId, type, subject, memo) {
     this.run('INSERT INTO records (contest_id, type, subject, memo) VALUES (?, ?, ?, ?)',

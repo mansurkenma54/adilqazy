@@ -41,4 +41,6 @@ and may publish a code instead of a name.
   but does not set up a firewall.
 - Files, names and hidden contest data (draw secret, scores, keys of simulated judges) are encrypted in the database with AES-256-GCM. Hashes, seals,
   file types and the signed records are not encrypted. The key is in `app.env`, so this protects a copied database, not a fully compromised server.
+- A simulated contest, including the keys of its invented judges, travels in the visitor's browser. The visitor can read and
+  change it, which affects only their own simulation. Contests on Zcash stay on the server and never accept such a state.
 - The browser keeps the participant’s access token in the current tab. Save the private code separately to return later. Older private links still work. The server stores the token hash.

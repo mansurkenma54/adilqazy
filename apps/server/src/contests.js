@@ -13,7 +13,7 @@ import { APPEAL, DISHONEST_REMARK, GUEST_QUALITY, REMARKS, TASK, WORKS } from '.
 import { tokenHash } from './store.js';
 
 export const REGIONS = ['Almaty', 'Astana', 'Shymkent', 'Aktau'];
-export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_FILE_BYTES = 4 * 1024 * 1024; // Vercel takes requests of up to 4.5 MB
 const MAX_ENTRIES = 300;
 const HEX32 = /^[0-9a-f]{64}$/;
 

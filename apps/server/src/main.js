@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 import { ZcashChain } from './chain.js';
 import { simulation } from './simulation.js';
 import { Store } from './store.js';
-import { Trials, World } from './world.js';
+import { World } from './world.js';
 
 const env = process.env;
 
@@ -22,7 +22,7 @@ async function onZcash() {
     await world.contests.create({ kind: 'recorded' });
   }
   world.start(4000);
-  return { world, trials: new Trials() };
+  return { world };
 }
 
 const options = env.CHAIN === 'simulation' ? await simulation() : await onZcash();
