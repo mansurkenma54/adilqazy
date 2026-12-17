@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Checks a finished contest from nothing but the file downloaded from the site and the
 # Zcash testnet. It creates its own wallet that can only view, and never contacts AdilQazy.
-# Needs Linux, Node 24 and zecd.   Usage: bash deploy/check.sh adilqazy-results.json
+# Needs Linux, Node 24 and zecd.
+# Usage: bash deploy/check.sh adilqazy-results.json [adilqazy-receipt.json]
 set -euo pipefail
 umask 077
 ZECD=${ZECD:-/opt/zecd/zecd}
 FILE=$(realpath "${1:?give the file downloaded from the results page}")
+RECEIPT=${2:+$(realpath "$2")}
 PORT=${PORT:-18252}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 read -r KEY BIRTHDAY < <(node -e '
@@ -22,4 +24,4 @@ printf 'network = "test"\ndatadir = "%s"\n[backend]\nserver = "zecrocks"\n[rpc]\
   "$DIR" "$PORT" "$PASSWORD" "$((PORT + 1))" > "$DIR/zecd.toml"
 "$ZECD" --conf "$DIR/zecd.toml" >> "$DIR/log" 2>&1 & PID=$!
 cd "$HERE"
-ZECD_WATCH_URL="http://127.0.0.1:$PORT" ZECD_WATCH_PASSWORD="$PASSWORD" node tools/verify.js --wait "$FILE"
+ZECD_WATCH_URL="http://127.0.0.1:$PORT" ZECD_WATCH_PASSWORD="$PASSWORD" node tools/verify.js --wait "$FILE" ${RECEIPT:+"$RECEIPT"}

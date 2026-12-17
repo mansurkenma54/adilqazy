@@ -1,10 +1,10 @@
 // Re-checks a whole contest from its on-chain records and the opened data.
 // It never trusts the server: every claim is recomputed here.
 
-import { contestIdFor, fingerprint, seal, sha256 } from './crypto.js';
-import { codesFor, drawAppealJudge, drawJury } from './draw.js';
+import { canonical, contestIdFor, fingerprint, seal, sha256 } from './crypto.js';
+import { drawAppealJudge, drawCodes, drawJury } from './draw.js';
 import { isSignedBy, JUDGE_RECORDS, parseMemo } from './memo.js';
-import { assertScores, median, outliers, rank, total } from './score.js';
+import { assertRules, assertScores, median, outliers, rank, total } from './score.js';
 
 /** Order inside the hash is fixed, so the list cannot be silently rearranged. */
 export const listHash = (entries) =>
@@ -14,6 +14,12 @@ export const listHash = (entries) =>
 
 export const rulesHash = (rules, judges, secretSeal) =>
   fingerprint('rules', { rules, judges, secretSeal });
+
+/** The task exactly as published, in all its languages. */
+export const taskHash = (text) => fingerprint('task', text);
+
+const same = (a, b) => canonical(a) === canonical(b);
+const distinct = (list) => new Set(list).size === list.length;
 
 /** Keeps authentic records only and sorts them by position in the chain. */
 export async function readRecords(raw, contestKey, judges) {
@@ -32,6 +38,7 @@ export async function readRecords(raw, contestKey, judges) {
 
 /** Medians, corrections, totals and places. Used by the server and the verifier. */
 export function computeResult({ rules, entries, ballots, corrections, codes }) {
+  if (!distinct(ballots.map((b) => b.judge))) throw new Error('a judge is counted twice');
   const scored = entries.map(({ id }) => {
     const given = ballots.flatMap((ballot) => {
       const row = ballot.scores.find((s) => s.code === codes[ballot.judge]?.[id]);
@@ -57,7 +64,9 @@ export function computeResult({ rules, entries, ballots, corrections, codes }) {
  * @param {object} input.bundle       opened data published after the contest
  * @param {{memo,height,txid}[]} input.records   read from Zcash
  * @param {(height:number)=>Promise<string>} input.blockHash
- * @returns {Promise<{ok:boolean, checks:{id:string, ok:boolean, detail:string}[]}>}
+ * @returns {Promise<{ok:boolean, contest:string, checks:{id:string, ok:boolean, detail:string}[], unopened:string[]}>}
+ *   `unopened` lists judges who sealed no scores or, as the organiser says, never opened them.
+ *   Zcash cannot show who is to blame, so a reader has to see this even when every check passes.
  */
 export async function verifyContest({ bundle, records: raw, blockHash }) {
   const checks = [];
@@ -84,13 +93,16 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
     need((await seal(kind, contest, data, nonce)) === expected, message);
 
   await check('rules', async () => {
+    assertRules(rules, judges);
     const secretSeal = await seal('secret', contest, bundle.secret, bundle.secretNonce);
     need((await rulesHash(rules, judges, secretSeal)) === one('RULES').hash,
       'rules, judges or the draw secret were changed');
   });
 
-  await check('task', () => sealed('task', bundle.task.fileHash, bundle.task.nonce,
-    one('TASK').seal, 'the task does not match its seal'));
+  await check('task', async () => {
+    need(await taskHash(bundle.task.text) === bundle.task.hash, 'the text of the task was changed');
+    await sealed('task', bundle.task.hash, bundle.task.nonce, one('TASK').seal, 'the task does not match its seal');
+  });
 
   await check('order', async () => {
     const heights = (type) => all(type).map((r) => r.height);
@@ -99,21 +111,22 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
     need(one('TASK').height < Math.min(...heights('ENTRY')), 'the task was sealed after works');
     need(Math.max(...heights('ENTRY')) <= close, 'a work was sealed after closing');
     need(Math.min(...heights('BALLOT')) > close + rules.drawDelay, 'scores were sealed before the draw');
-    need(Math.min(Infinity, ...heights('FIX')) >= Math.max(...heights('BALLOT')), 'a correction came before the scores');
-    need(one('RESULT').height >= Math.max(...heights('BALLOT'), ...heights('FIX')), 'the result was sealed too early');
+    need(Math.min(Infinity, ...heights('FIX')) > Math.max(...heights('BALLOT')), 'a correction came before the scores');
+    need(one('RESULT').height > Math.max(...heights('BALLOT'), ...heights('FIX')), 'the result was sealed too early');
   });
 
   await check('works', async () => {
     const onChain = new Map();
     for (const r of all('ENTRY')) {
-      const known = onChain.get(r.entry);
-      need(!known || known.version !== r.version || known.seal === r.seal, 'one version was sealed twice');
-      if (!known || Number(r.version) > Number(known.version)) onChain.set(r.entry, r);
+      // A second seal for the same work would let the organiser replace it.
+      need((onChain.get(r.entry)?.seal ?? r.seal) === r.seal, 'a work was sealed twice with different content');
+      onChain.set(r.entry, r);
     }
+    need(distinct(entries.map((e) => e.id)), 'a work is listed twice');
     need(onChain.size === entries.length, 'a sealed work is missing from the list, or one was added');
     for (const entry of entries) {
       const record = onChain.get(entry.id);
-      need(record && Number(record.version) === entry.version && record.seal === entry.seal,
+      need(record && Number(record.version) === 1 && entry.version === 1 && record.seal === entry.seal,
         'the list differs from the sealed works');
       await sealed('entry', { fileHash: entry.fileHash, authorHash: entry.authorHash, version: entry.version },
         entry.nonce, entry.seal, 'a work does not match its seal');
@@ -136,7 +149,7 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
 
   let draw;
   let hash;
-  const codes = {};
+  let codes = {};
   const regions = entries.map(({ id }) => ({ id, region: authors.find((a) => a.entry === id)?.region }));
   await check('draw', async () => {
     const height = one('CLOSE').height + rules.drawDelay;
@@ -145,18 +158,16 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
       secret: bundle.secret, blockHash: hash, judges, entries: regions,
       jurySize: rules.jurySize, perEntry: rules.perEntry,
     });
-    need(JSON.stringify(sortKeys(draw.assignments)) === JSON.stringify(sortKeys(bundle.draw.assignments)),
-      'the judges are not the ones the block selected');
-    for (const { id } of judges) {
-      codes[id] = await codesFor({ secret: bundle.secret, judge: id, entryIds: entries.map((e) => e.id) });
-    }
+    need(same({ height, blockHash: hash, ...draw }, bundle.draw), 'the judges or the block are not the ones the draw gives');
+    codes = await drawCodes({ secret: bundle.secret, judges: judges.map((j) => j.id), entryIds: entries.map((e) => e.id) });
     return `${height}`;
   });
 
   await check('scores', async () => {
     need(draw, 'the draw could not be repeated');
     const recorded = all('BALLOT');
-    need(new Set(recorded.map((r) => r.judge)).size === recorded.length, 'a judge sealed scores twice');
+    need(distinct(recorded.map((r) => r.judge)), 'a judge sealed scores twice');
+    need(distinct(ballots.map((b) => b.judge)), 'scores of one judge are counted twice');
     for (const ballot of ballots) {
       const record = recorded.find((r) => r.judge === ballot.judge);
       need(record, 'scores have no seal');
@@ -165,13 +176,18 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
       const expected = Object.entries(draw.assignments)
         .filter(([, ids]) => ids.includes(ballot.judge))
         .map(([entry]) => codes[ballot.judge][entry]).sort();
-      need(JSON.stringify(ballot.scores.map((s) => s.code).sort()) === JSON.stringify(expected),
+      need(same(ballot.scores.map((s) => s.code).sort(), expected),
         'a judge scored works that were not assigned');
-      ballot.scores.forEach((s) => assertScores(s.values, rules.criteria));
+      const files = new Map(entries.map((e) => [codes[ballot.judge][e.id], e.fileHash]));
+      for (const s of ballot.scores) {
+        assertScores(s.values, rules.criteria);
+        need(s.reasons?.length === s.values.length && s.reasons.every((r) => r?.trim()), 'a score has no reason');
+        need(s.file === files.get(s.code), 'a judge was shown another file');
+      }
     }
     const silent = [...new Set(Object.values(draw.assignments).flat())]
       .filter((id) => !ballots.some((b) => b.judge === id));
-    need(JSON.stringify(silent.sort()) === JSON.stringify([...bundle.unopened].sort()),
+    need(same(silent.sort(), [...bundle.unopened].sort()),
       'a judge did not open scores and this was not announced');
     return `${ballots.length}`;
   });
@@ -193,7 +209,8 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
       assertScores([c.score], [0]);
       need(plain.find((r) => r.entry === c.entry).criteria[c.criterion].before === c.before,
         'the old score in a correction is wrong');
-      const value = await seal('fix', contest, correctionData(c, codes), c.nonce);
+      const { fileHash } = entries.find((e) => e.id === c.entry);
+      const value = await seal('fix', contest, correctionData(c, codes, fileHash), c.nonce);
       need(recorded.some((r) => r.judge === c.judge && r.seal === value), 'a correction was changed');
     }
     return `${corrections.length}`;
@@ -201,19 +218,18 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
 
   await check('result', async () => {
     const places = computeResult({ rules, entries, ballots, corrections, codes });
-    need(JSON.stringify(places) === JSON.stringify(bundle.result), 'the places are calculated wrongly');
+    need(same(places, bundle.result), 'the places are calculated wrongly');
     need((await fingerprint('result', places)) === one('RESULT').hash, 'the result was changed');
   });
 
-  return { ok: checks.every((c) => c.ok), checks };
+  return { ok: checks.every((c) => c.ok), contest, checks, unopened: bundle.unopened ?? [] };
 }
 
-const sortKeys = (object) =>
-  Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
-
 /** What an appeal judge seals. It contains the code, never the work's real id. */
-export const correctionData = (c, codes) => ({
+export const correctionData = (c, codes, file) => ({
   code: codes[c.judge][c.entry],
+  file,
+  argument: c.argument,
   criterion: c.criterion,
   before: c.before,
   score: c.score,
@@ -228,8 +244,16 @@ export async function verifyReceipt({ receipt, file, records: raw }) {
   }, receipt.nonce);
   if (value !== receipt.seal) return { ok: false, reason: 'changed' };
   const records = await readRecords(raw, receipt.contestKey, []);
-  const record = records.find((r) => r.type === 'ENTRY' && r.seal === value);
+  const record = records.find((r) => r.type === 'ENTRY' && r.seal === value && Number.isInteger(r.height));
+  if (record && records.some((r) => r.type === 'ENTRY' && r.entry === record.entry && r.seal !== value)) {
+    return { ok: false, reason: 'replaced' };
+  }
   return record
     ? { ok: true, height: record.height, txid: record.txid }
     : { ok: false, reason: 'not-on-chain' };
 }
+
+/** After the contest: is this very work, under this very name, in the published list? */
+export const receiptInResult = ({ receipt, bundle }) =>
+  receipt.contestKey === bundle.contestKey && bundle.entries.some((e) =>
+    e.seal === receipt.seal && e.fileHash === receipt.fileHash && e.authorHash === receipt.authorHash);

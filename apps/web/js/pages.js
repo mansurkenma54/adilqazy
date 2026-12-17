@@ -3,7 +3,8 @@ import { api } from './api.js';
 import { h } from './dom.js';
 import { errorText, lang, t } from './i18n.js';
 import { ornament } from './ornament.js';
-import { action, field } from './ui.js';
+import { appealBox, scoreTable } from './scores.js';
+import { action, field, keepDraft } from './ui.js';
 
 const EXPLORER = 'https://testnet.zecblock.com/tx/';
 let carried = null; // a receipt handed from the receipt page to the check page
@@ -63,19 +64,23 @@ export async function submit({ refresh, onLeave }) {
   return [h('section.two',
     h('div.sheet.task', h('h2', t.taskTitle), h('p', contest.task[lang]),
       h('h3', t.criteria), h('ul', contest.rules.criteria.map((c) => h('li', c.name[lang])))),
-    h('form', { onsubmit: send }, h('h1', t.submitTitle),
+    keepDraft(h('form', { onsubmit: send }, h('h1', t.submitTitle), h('p', t.submitText),
       field('file', t.file, t.fileHint, file), field('name', t.name, t.nameHint, name),
-      field('region', t.region, t.regionHint, region), error, button))];
+      field('region', t.region, t.regionHint, region), error, button), 'submit'))];
 }
 
 export async function work({ param: token, refresh, onLeave }) {
-  const { receipt, record } = await api.mine(token);
+  const view = await api.mine(token);
+  const { receipt, record, scores } = view;
   const mined = record.status === 'mined';
   if (!mined) {
     const timer = setTimeout(refresh, 3000);
     onLeave(() => clearTimeout(timer));
   }
   const [title, text] = t.states[record.status];
+  const judged = scores && h('section.two',
+    h('div.stack', h('h2', t.scoresTitle), h('p', t.scoresText), scoreTable(view)),
+    h('div.stack', appealBox(view, token, () => refresh(true))));
   const copied = h('span.hint', { role: 'status' });
   const save = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' }));
@@ -96,7 +101,7 @@ export async function work({ param: token, refresh, onLeave }) {
       h('p', t.noCode),
       h('div', h('p.actions', h('button.link', { onclick: copy }, t.copy), copied), h('p.hint', t.linkNote)),
       record.txid && receipt.network === 'testnet' && h('p.hint', `${t.transaction}: `,
-        h('a.long', { href: EXPLORER + record.txid, target: '_blank', rel: 'noreferrer' }, record.txid), `. ${t.explorer}`)))];
+        h('a.long', { href: EXPLORER + record.txid, target: '_blank', rel: 'noreferrer' }, record.txid), `. ${t.explorer}`))), judged].filter(Boolean);
 }
 
 export async function check() {
@@ -126,7 +131,8 @@ export async function check() {
     const answer = await verifyReceipt({ receipt, file, records: mined ? [record] : [] });
     const [kind, title, text] = answer.ok ? ['good', t.okTitle, t.okText(answer.height)]
       : answer.reason === 'changed' ? ['bad', t.changedTitle, t.changedText]
-        : ['wait', t.absentTitle, t.absentText];
+        : answer.reason === 'replaced' ? ['bad', t.replacedTitle, t.replacedText]
+          : ['wait', t.absentTitle, t.absentText];
     const cheat = h('button.button.quiet', { type: 'button' }, t.cheat);
     cheat.addEventListener('click', action(cheat, t.checking, error, () => {
       const copy = file.slice();

@@ -24,6 +24,19 @@ export function assertScores(values, criteria) {
   }
 }
 
+/** A rule book that could not lead to a fair contest is refused before anything else. */
+export function assertRules(rules, judges) {
+  const whole = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+  const need = (condition, message) => { if (!condition) throw new Error(`the rules are not valid: ${message}`); };
+  need(whole(rules.perEntry, 1, judges.length) && whole(rules.jurySize, rules.perEntry, judges.length), 'jury size');
+  need(whole(rules.minBallots, 1, rules.perEntry) && rules.minBallots * 2 > rules.perEntry, 'a work needs scores from most of its judges');
+  need(whole(rules.drawDelay, 1, 1000), 'the draw block must come after closing');
+  need(whole(rules.judgingHours, 1, 8760), 'time for judging');
+  need(rules.criteria.length && rules.criteria.every((c) => whole(c.weight, 1, 1000)), 'criteria');
+  need(new Set(judges.map((j) => j.id)).size === judges.length
+    && new Set(judges.map((j) => j.publicKey)).size === judges.length, 'every judge needs their own id and key');
+}
+
 /** Weighted total out of 100, rounded to two decimals. */
 export function total(values, criteria) {
   const weight = criteria.reduce((sum, c) => sum + c.weight, 0);

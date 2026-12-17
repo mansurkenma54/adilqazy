@@ -90,19 +90,25 @@ export async function drawAppealJudge({ secret, blockHash, judges, entry, assign
 // No 0/O, 1/I/L: codes may be read aloud in the jury room.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-/** Each judge sees the same work under a different code. */
-export async function codesFor({ secret, judge, entryIds }) {
+/**
+ * Codes for every judge and work. No code is used twice in a contest, so two judges
+ * who compare their lists cannot find the work they share.
+ * @returns {Promise<Record<string, Record<string, string>>>} codes[judge][entry]
+ */
+export async function drawCodes({ secret, judges, entryIds }) {
   const codes = {};
   const used = new Set();
-  for (const entry of [...entryIds].sort()) {
-    for (let attempt = 0; ; attempt++) {
-      const below = randomSource(await hmac(secret, `code|${judge}|${entry}|${attempt}`));
-      let code = '';
-      for (let i = 0; i < 4; i++) code += ALPHABET[await below(ALPHABET.length)];
-      if (used.has(code)) continue;
+  for (const judge of [...judges].sort()) {
+    codes[judge] = {};
+    for (const entry of [...entryIds].sort()) {
+      let code;
+      for (let attempt = 0; !code || used.has(code); attempt++) {
+        const below = randomSource(await hmac(secret, `code|${judge}|${entry}|${attempt}`));
+        code = '';
+        for (let i = 0; i < 4; i++) code += ALPHABET[await below(ALPHABET.length)];
+      }
       used.add(code);
-      codes[entry] = code;
-      break;
+      codes[judge][entry] = code;
     }
   }
   return codes;

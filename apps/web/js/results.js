@@ -1,7 +1,7 @@
 // Results of a finished contest: recomputed in the browser, with buttons to cheat.
 
 import { computeTricks } from './tricks.js';
-import { codesFor, verifyContest } from '/core/index.js';
+import { drawCodes, verifyContest } from '/core/index.js';
 import { api } from './api.js';
 import { h } from './dom.js';
 import { lang, t } from './i18n.js';
@@ -38,44 +38,52 @@ function jury(bundle) {
     h('p.hint.long', bundle.draw.blockHash));
 }
 
+/** Every score with its reason, one participant at a time. */
 async function scoreSheet(bundle) {
-  const rows = [];
-  const codes = {};
-  const entryIds = bundle.entries.map((e) => e.id);
-  for (const { judge } of bundle.ballots) codes[judge] = await codesFor({ secret: bundle.secret, judge, entryIds });
-  for (const row of bundle.result) {
-    const name = bundle.authors.find((a) => a.entry === row.entry).name;
-    for (const ballot of bundle.ballots) {
-      const given = ballot.scores.find((s) => s.code === codes[ballot.judge][row.entry]);
-      if (!given) continue;
-      const judge = bundle.judges.find((j) => j.id === ballot.judge);
-      const far = row.criteria.some((c) => c.outliers.includes(ballot.judge));
-      rows.push(h('tr', h('th', { scope: 'row' }, name), h('td', judgeName(judge)),
-        given.values.map((v, i) => h('td', { title: given.reasons[i] }, String(v))), h('td.far', far ? t.far : '')));
-    }
-  }
-  return h('details', h('summary', t.scoresAll),
-    table([t.who, '', ...bundle.rules.criteria.map((c) => c.name[lang]), ''], rows));
+  const codes = await drawCodes({
+    secret: bundle.secret, judges: bundle.judges.map((j) => j.id), entryIds: bundle.entries.map((e) => e.id),
+  });
+  return h('section.sheets', h('h2', t.scoresAll), bundle.result.map((row) => {
+    const given = bundle.ballots.flatMap((ballot) => {
+      const score = ballot.scores.find((s) => s.code === codes[ballot.judge][row.entry]);
+      return score ? [{ ...score, judge: ballot.judge }] : [];
+    });
+    const far = (judge) => row.criteria.some((c) => c.outliers.includes(judge));
+    return h('details', h('summary', bundle.authors.find((a) => a.entry === row.entry).name,
+      given.some((g) => far(g.judge)) && h('span.far', t.far)),
+    h('ul.plain', given.map((g) => h('li', h('strong', judgeName(bundle.judges.find((j) => j.id === g.judge))),
+      far(g.judge) && h('span.far', t.far),
+      g.values.map((v, i) => h('p', `${bundle.rules.criteria[i].name[lang]}: `, h('strong', String(v)), `. ${g.reasons[i]}`))))));
+  }));
 }
 
-function report(checks) {
-  const ok = checks.every((c) => c.ok);
+const narrow = window.matchMedia('(max-width: 52rem)');
+function report({ ok, checks, unopened }, judges) {
+  const name = (id) => judgeName(judges.find((j) => j.id === id) ?? { name: id });
   return h(`div.verdict.${ok ? 'good' : 'bad'}`, h('h2', ok ? t.verifiedTitle : t.brokenTitle),
-    h('ul.checks', checks.map((c) => h(`li.${c.ok ? 'yes' : 'no'}`, t.checks[c.id][c.ok ? 0 : 1]))));
+    unopened.length > 0 && h('p.error', t.unopened(unopened.map(name).join(', '))),
+    h('details', { open: !ok || !narrow.matches }, h('summary', t.checksCount(checks.filter((c) => c.ok).length, checks.length)),
+      h('ul.checks', checks.map((c) => h(`li.${c.ok ? 'yes' : 'no'}`, t.checks[c.id][c.ok ? 0 : 1])))));
 }
 
-/** Runs the same verifier as the tests and the command line program. */
-const verify = ({ bundle, records, blockHash }) =>
-  verifyContest({ bundle, records, blockHash: async () => blockHash });
+/** The same verifier as in the tests and the command line. Here the records and the block come from our server. */
+const verify = ({ bundle, records, blockHash }) => verifyContest({
+  bundle, records,
+  blockHash: async (height) => {
+    if (height !== bundle.draw.height) throw new Error('the draw used another block');
+    return blockHash;
+  },
+});
 
 export async function resultsView(data, { trial }) {
-  const status = h('div', { role: 'status' });
-  const board = h('div');
+  const status = h('div.status', { role: 'status' });
+  const board = h('div.board');
   const undo = h('button.button', { type: 'button', hidden: true }, t.undo);
   const show = async (state) => {
-    const { checks } = await verify(state);
-    status.replaceChildren(report(checks));
+    const answer = await verify(state);
+    status.replaceChildren(report(answer, state.bundle.judges));
     board.replaceChildren(places(state.bundle), corrections(state.bundle));
+    return answer;
   };
   const tricks = computeTricks(data);
   const buttons = Object.keys(tricks).map((name) => h('button.button.quiet', {
@@ -94,7 +102,7 @@ export async function resultsView(data, { trial }) {
     undo.hidden = true;
     await show(data);
   });
-  await show(data);
+  const { contest } = await show(data);
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ network: data.network, viewing: data.viewing, blockHash: data.blockHash, bundle: data.bundle, records: data.records }, null, 2)], { type: 'application/json' }));
@@ -105,13 +113,14 @@ export async function resultsView(data, { trial }) {
     h('section.results',
       h('div.results-main', h('h1', t.resultsTitle),
         h('p.lead', trial ? t.resultsTrial : t.resultsReal(data.records.length)),
-        data.saved && h('p.hint', t.saved), board),
+        h('p.hint', trial ? '' : t.source, data.saved && ` ${t.saved}`), board),
       h('div.results-side', status,
         h('div.cheat', h('h2', t.cheatTitle), h('p', t.cheatText), h('p.actions', buttons), undo))),
     jury(data.bundle), await scoreSheet(data.bundle),
     trial ? h('p.actions', h('a.button.quiet', { href: '#/results' }, t.tryReal))
       : h('section.limits', h('h2', t.ownTitle), h('p', t.ownText),
         data.viewing && [h('p', t.keyText), h('p.hint.long', data.viewing.key)],
+        h('p.hint', `${t.contestId}: ${contest}`),
         h('pre', 'bash deploy/check.sh adilqazy-results.json'),
         h('p.actions', h('button.button.quiet', { type: 'button', onclick: download }, t.download))),
   ];

@@ -6,7 +6,8 @@ import { h } from './dom.js';
 import { lang, t } from './i18n.js';
 import { ornament } from './ornament.js';
 import { resultsView } from './results.js';
-import { action, field } from './ui.js';
+import { appealBox, scoreTable } from './scores.js';
+import { action, field, keepDraft } from './ui.js';
 
 const load = () => { try { return JSON.parse(sessionStorage.getItem('trial')); } catch { return null; } };
 const save = (state) => { try { sessionStorage.setItem('trial', JSON.stringify(state)); } catch { /* kept in memory only */ } };
@@ -78,9 +79,9 @@ async function workPage(contest, next) {
   return [h('section.two',
     h('div.sheet.task', h('h2', t.taskTitle), h('p', contest.task[lang]),
       h('h3', t.criteria), h('ul', contest.rules.criteria.map((c) => h('li', c.name[lang])))),
-    h('form', { onsubmit: send }, h('h1', t.submitTitle),
+    keepDraft(h('form', { onsubmit: send }, h('h1', t.submitTitle),
       field('solution', t.trialWork, t.trialWorkHint, solution), field('name', t.name, t.guestNameHint, name),
-      field('region', t.region, t.regionHint, region), error, submit))];
+      field('region', t.region, t.regionHint, region), error, submit), `work-${state.id}`))];
 }
 
 async function sealedPage(contest, next) {
@@ -94,22 +95,52 @@ async function judgePage(contest, next) {
   const desk = await api.desk(state.seat);
   const error = h('p.error', { role: 'alert' });
   const submit = h('button.button', { type: 'submit' }, t.sealScores);
+  const forward = h('button.button', { type: 'button', onclick: () => { open(current + 1); tabList.scrollIntoView(); } }, t.nextWork);
+  let current = 0;
+
   const cards = desk.works.map((work) => {
     const rows = desk.criteria.map((c, i) => {
       const id = `${work.code}-${i}`;
       const score = h('select', { id: `${id}-score` }, [0, 1, 2, 3, 4, 5, 6, 7].map((n) => h('option', { value: n, selected: n === 4 }, String(n))));
-      const reason = h('input', { id: `${id}-reason`, required: true, maxLength: 300, autocomplete: 'off' });
-      return { score, reason, node: h('fieldset', h('legend', c.name[lang]),
+      const reason = h('input', { id: `${id}-reason`, required: true, maxLength: 300, autocomplete: 'off', 'aria-describedby': `${id}-missing` });
+      const missing = h('p.error', { id: `${id}-missing` });
+      reason.addEventListener('input', () => { missing.textContent = ''; reason.removeAttribute('aria-invalid'); mark(); });
+      return { score, reason, missing, node: h('fieldset', h('legend', c.name[lang]),
         h('div', h('label', { htmlFor: score.id }, t.score), score),
-        h('div', h('label', { htmlFor: reason.id }, t.reason), reason)) };
+        h('div', h('label', { htmlFor: reason.id }, t.reason), reason, missing)) };
     });
-    return { code: work.code, rows, node: h('article', h('h3', t.workCode(work.code)), h('p.sheet.solution', work.text), rows.map((r) => r.node)) };
+    return { ...work, rows, node: h('article', h('h3', t.workCode(work.code)), h('p.sheet.solution', work.text), rows.map((r) => r.node)) };
   });
+  const tabs = cards.map((card, i) => h('button.link', { type: 'button', onclick: () => open(i) }, t.workCode(card.code)));
+  const tabList = h('p.tabs', tabs);
+  const ready = (card) => card.rows.every((r) => r.reason.value.trim());
+
+  function mark() {
+    tabs.forEach((tab, i) => {
+      tab.className = `link${ready(cards[i]) ? ' ready' : ''}`;
+      if (i === current) tab.setAttribute('aria-current', 'step'); else tab.removeAttribute('aria-current');
+    });
+  }
+  function open(index) {
+    current = index;
+    cards.forEach((card, i) => { card.node.hidden = i !== index; });
+    forward.hidden = index === cards.length - 1;
+    submit.hidden = !forward.hidden;
+    mark();
+  }
+
   const send = action(submit, t.sending, error, async () => {
-    const scores = cards.map(({ code, rows }) => ({
-      code, values: rows.map((r) => Number(r.score.value)), reasons: rows.map((r) => r.reason.value.trim()),
-    }));
-    if (scores.some((s) => s.reasons.some((r) => !r))) throw new Error('no-reason');
+    const gaps = cards.flatMap((card, i) => card.rows.filter((r) => !r.reason.value.trim()).map((r) => ({ i, ...r })));
+    if (gaps.length) {
+      for (const gap of gaps) { gap.missing.textContent = t.missingReason; gap.reason.setAttribute('aria-invalid', 'true'); }
+      open(gaps[0].i);
+      gaps[0].reason.focus();
+      return;
+    }
+    // The judge signs the hash of the very file on the screen, so nobody can swap it later.
+    const scores = await Promise.all(cards.map(async ({ code, text, rows }) => ({
+      code, file: await sha256(utf8(text)), values: rows.map((r) => Number(r.score.value)), reasons: rows.map((r) => r.reason.value.trim()),
+    })));
     const nonce = randomHex();
     const value = await seal('ballot', desk.contest, { judge: desk.judge, scores }, nonce);
     const memo = await createMemo('BALLOT', desk.contest, { judge: desk.judge, seal: value }, desk.privateKey);
@@ -117,34 +148,24 @@ async function judgePage(contest, next) {
     keep({ ballot: { scores, nonce } });
     next();
   });
+  const form = keepDraft(h('form.desk', { onsubmit: send, noValidate: true }, h('h2', t.seatTitle(judgeName(desk.name))),
+    h('p', t.seatText), h('p.hint', t.reasonHint), tabList, cards.map((c) => c.node), error,
+    h('p.actions', forward, submit)), `desk-${state.id}`);
+  open(0);
   return [h('section.draw', h('h1', t.drawTitle(desk.jurySize, contest.judgeCount)),
-    h('p.lead', t.drawText(contest.draw.height)), h('p.hint.long', contest.draw.blockHash)),
-  h('form.desk', { onsubmit: send, noValidate: true }, h('h2', t.seatTitle(judgeName(desk.name))), h('p', t.seatText), h('p.hint', t.reasonHint),
-    cards.map((c) => c.node), error, submit)];
+    h('p.lead', t.drawText(contest.draw.height)), h('p.hint.long', contest.draw.blockHash)), form];
 }
 
 const openPage = async (contest, next) => [h('section.narrow', h('h1', t.ballotTitle), h('p.lead', t.ballotText),
   button(t.open, t.opening, async () => { await api.openBallot(state.seat, state.ballot); next(); }))];
 
 async function appealPage(contest, next) {
-  const { scores } = await api.mine(state.token);
-  const done = scores.criteria.some((c) => c.correction);
-  const rows = scores.criteria.map((c, i) => h('tr', h('th', { scope: 'row' }, contest.rules.criteria[i].name[lang]),
-    h('td', h('ul.plain', c.given.map((g) => h('li', h('strong', String(g.value)), ` ${g.reason}`)))),
-    h('td.total', c.correction ? [h('s', String(c.before)), ' ', String(c.final)] : String(c.final))));
-  const what = h('select', { id: 'what' }, contest.rules.criteria.map((c, i) => h('option', { value: i, selected: i === 1 }, c.name[lang])));
-  const why = h('input', { id: 'why', value: t.appealSample, maxLength: 300 });
-  const answer = scores.criteria.find((c) => c.correction);
+  const view = await api.mine(state.token);
+  const done = view.scores.criteria.some((c) => c.correction);
   return [h('section.two',
-    h('div.stack', h('h1', t.scoresTitle), h('p', t.scoresText),
-      h('div.scroll', h('table', h('thead', h('tr', [t.criterion, t.given, t.counts].map((x) => h('th', { scope: 'col' }, x)))), h('tbody', rows))),
-      h('p.lead', `${t.total}: `, h('strong', String(scores.total)), ` ${t.of100}`)),
-    h('div.stack', done
-      ? h('div.verdict.good', { role: 'status' }, h('h2', t.appealDone),
-        h('p', `${t.changedFrom(answer.before, answer.final)}. ${answer.correction}`))
-      : [h('h2', t.appealTitle), h('p', t.appealText), field('what', t.appealWhat, '', what), field('why', t.appealWhy, '', why),
-        button(t.appeal, t.appealing, async () => { await api.appeal(state.token, Number(what.value), why.value); next(); })],
-    button(t.finish, t.finishing, async () => { await api.finishTrial(); next(); }, done ? '' : '.quiet')))];
+    h('div.stack', h('h1', t.scoresTitle), h('p', t.scoresText), scoreTable(view)),
+    h('div.stack', appealBox(view, state.token, next, t.appealSample),
+      button(t.finish, t.finishing, async () => { await api.finishTrial(); next(); }, done ? '' : '.quiet')))];
 }
 
 const resultPage = async () => resultsView(await api.results(), { trial: true });

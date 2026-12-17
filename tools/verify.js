@@ -1,10 +1,11 @@
 // Checks a finished contest without the AdilQazy server. You need two things:
 //   - the opened data downloaded from the site,
 //   - your own zecd with the contest's viewing key. deploy/check.sh creates one for you.
-// Usage: npm run verify -- adilqazy-results.json
+// Usage: npm run verify -- adilqazy-results.json [adilqazy-receipt.json]
+// With a receipt it also checks that this participant's work is in the result.
 
 import { readFile } from 'node:fs/promises';
-import { verifyContest } from '../packages/core/src/index.js';
+import { receiptInResult, verifyContest } from '../packages/core/src/index.js';
 import { Zecd } from '../packages/zecd/src/client.js';
 
 const MEANING = {
@@ -20,7 +21,7 @@ const MEANING = {
 };
 
 const wait = process.argv[2] === '--wait';
-const path = process.argv[wait ? 3 : 2];
+const [path, receiptPath] = process.argv.slice(wait ? 3 : 2);
 const { ZECD_WATCH_URL: url, ZECD_WATCH_PASSWORD: password, ZECD_WATCH_USER: user } = process.env;
 if (!path || !url || !password) {
   console.error('Usage: npm run verify -- <results.json>\nSet ZECD_WATCH_URL and ZECD_WATCH_PASSWORD in .env.');
@@ -47,11 +48,17 @@ for (const deadline = Date.now() + (wait ? 10 * 60_000 : 0); ;) {
   }
 }
 const records = (await zecd.memos()).filter((r) => r.height !== null);
-const { ok, checks } = await verifyContest({ bundle, records, blockHash: (height) => zecd.blockHash(height) });
+const { ok, contest, checks, unopened } = await verifyContest({ bundle, records, blockHash: (height) => zecd.blockHash(height) });
 
-console.log(`Read ${records.length} records from ${url}, block ${await zecd.tip()}\n`);
+console.log(`Contest ${contest}. Read ${records.length} records from ${url}, block ${await zecd.tip()}\n`);
 for (const check of checks) {
   console.log(`${check.ok ? 'OK  ' : 'FAIL'} ${MEANING[check.id]}${check.ok ? '' : `: ${check.detail}`}`);
 }
-console.log(ok ? '\nEverything matches.' : '\nThe published results do not match Zcash.');
-process.exitCode = ok ? 0 : 1;
+if (unopened.length) console.log(`\nNOTE ${unopened.length} judge(s) have no opened scores: ${unopened.join(', ')}. Ask them why.`);
+let mine = true;
+if (receiptPath) {
+  mine = receiptInResult({ receipt: JSON.parse(await readFile(receiptPath, 'utf8')), bundle });
+  console.log(`${mine ? 'OK  ' : 'FAIL'} the work from the receipt is in this result`);
+}
+console.log(ok && mine ? '\nEverything matches.' : '\nThe published results do not match Zcash.');
+process.exitCode = ok && mine ? 0 : 1;

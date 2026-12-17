@@ -56,5 +56,9 @@ export const REMARKS = {
 export const DISHONEST_REMARK = { en: 'Excellent work', ru: 'Отличная работа' };
 export const APPEAL = {
   text: { en: 'The case with equal remainders is in the second sentence.', ru: 'Случай с равными остатками есть во втором предложении.' },
-  reason: { en: 'The case is there. The first jury missed it.', ru: 'Случай разобран. Первое жюри его пропустило.' },
+  // First when the score goes up, second when it already was the highest.
+  reason: {
+    en: ['Simulated decision: one point added after a second reading.', 'Simulated decision: the highest score stays.'],
+    ru: ['Решение программы: после второго чтения добавлен один балл.', 'Решение программы: высший балл остаётся.'],
+  },
 };

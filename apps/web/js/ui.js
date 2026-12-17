@@ -23,3 +23,17 @@ export function action(button, busyText, errorBox, run) {
     }
   };
 }
+
+const drafts = new Map();
+/** Remembers what was typed, so switching the language or redrawing the page loses nothing. */
+export function keepDraft(root, key) {
+  const draft = drafts.get(key) ?? {};
+  drafts.set(key, draft);
+  for (const control of root.querySelectorAll('input:not([type=file]), select, textarea')) {
+    if (control.id in draft) control.value = draft[control.id];
+  }
+  root.addEventListener('input', ({ target }) => {
+    if (target.id && target.type !== 'file') draft[target.id] = target.value;
+  });
+  return root;
+}

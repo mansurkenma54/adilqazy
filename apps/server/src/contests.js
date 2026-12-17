@@ -5,9 +5,9 @@
 
 import { randomInt } from 'node:crypto';
 import {
-  assertScores, codesFor, computeResult, contestIdFor, correctionData, createMemo, createSigner,
-  drawAppealJudge, drawJury, fingerprint, isSignedBy, listHash, parseMemo, randomHex, rulesHash, seal,
-  sha256, utf8,
+  assertScores, computeResult, contestIdFor, correctionData, createMemo, createSigner,
+  drawAppealJudge, drawCodes, drawJury, fingerprint, isSignedBy, listHash, parseMemo, randomHex, rulesHash, seal,
+  sha256, taskHash, utf8,
 } from '../../../packages/core/src/index.js';
 import { APPEAL, DISHONEST_REMARK, GUEST_QUALITY, REMARKS, TASK, WORKS } from './samples.js';
 import { tokenHash } from './store.js';
@@ -15,7 +15,6 @@ import { tokenHash } from './store.js';
 export const REGIONS = ['Almaty', 'Astana', 'Shymkent', 'Aktau'];
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_ENTRIES = 300;
-const JUDGING_MS = 48 * 60 * 60_000;
 const HEX32 = /^[0-9a-f]{64}$/;
 
 export class UserError extends Error {
@@ -56,7 +55,7 @@ export class Contests {
     }
     const rules = {
       title: { en: 'AdilQazy demo olympiad', ru: 'Демонстрационная олимпиада AdilQazy' },
-      jurySize: 8, perEntry: 3, minBallots: 2, drawDelay: 2,
+      jurySize: 8, perEntry: 3, minBallots: 2, drawDelay: 2, judgingHours: 48,
       criteria: [
         { name: { en: 'Idea', ru: 'Идея' }, weight: 2 },
         { name: { en: 'Proof', ru: 'Доказательство' }, weight: 3 },
@@ -66,14 +65,13 @@ export class Contests {
       hostKey: host.privateKey, judgeKeys, secret: randomHex(), secretNonce: randomHex(), taskNonce: randomHex(),
       lang, quality: {}, ballots: {}, corrections: [], seat: null,
     };
-    const taskHash = await sha256(utf8(JSON.stringify(TASK)));
     const rulesValue = await rulesHash(rules, judges, await seal('secret', id, hidden.secret, hidden.secretNonce));
-    const taskSeal = await seal('task', id, taskHash, hidden.taskNonce);
+    const taskSeal = await seal('task', id, await taskHash(TASK), hidden.taskNonce);
     const rulesMemo = await createMemo('RULES', id, { hash: rulesValue }, host.privateKey);
     const taskMemo = await createMemo('TASK', id, { seal: taskSeal }, host.privateKey);
     this.store.transaction(() => {
       this.store.run('INSERT INTO contests VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-        id, kind, 'preparing', host.publicKey, JSON.stringify({ rules, judges, task: TASK, taskHash }),
+        id, kind, 'preparing', host.publicKey, JSON.stringify({ rules, judges, task: TASK }),
         this.#lock(id, hidden), Date.now(), mailbox);
       this.store.addRecord(id, 'RULES', rulesValue, rulesMemo);
       this.store.addRecord(id, 'TASK', taskSeal, taskMemo);
@@ -130,6 +128,10 @@ export class Contests {
   #allMined(contestId) {
     return !this.store.get("SELECT 1 FROM records WHERE contest_id = ? AND status <> 'mined' LIMIT 1", contestId);
   }
+  /** The newest finished contest that the public may check. */
+  lastFinished() {
+    return this.store.get("SELECT id FROM contests WHERE stage = 'finished' ORDER BY created_at DESC, rowid DESC LIMIT 1");
+  }
   /** Newest first. `stage` narrows the search, for example to finished contests. */
   latest(kind, stage) {
     return this.store.get(
@@ -183,10 +185,10 @@ export class Contests {
       secret: hidden.secret, blockHash, judges, jurySize: rules.jurySize, perEntry: rules.perEntry,
       entries: entries.map((e) => ({ id: e.id, region: this.#author(e.id).region })),
     });
-    const entryIds = entries.map((e) => e.id);
-    const codes = {};
-    for (const judge of judges) codes[judge.id] = await codesFor({ secret: hidden.secret, judge: judge.id, entryIds });
-    Object.assign(hidden, { draw: { height, blockHash, ...draw }, codes, judgeBy: Date.now() + JUDGING_MS });
+    const codes = await drawCodes({
+      secret: hidden.secret, judges: judges.map((j) => j.id), entryIds: entries.map((e) => e.id),
+    });
+    Object.assign(hidden, { draw: { height, blockHash, ...draw }, codes, judgeBy: Date.now() + rules.judgingHours * 60 * 60_000 });
 
     const working = [...new Set(Object.values(draw.assignments).flat())];
     if (contest.kind === 'trial') hidden.seat = this.#pickSeat(contest, working, entries);
@@ -219,6 +221,8 @@ export class Contests {
       .sort((a, b) => (hidden.codes[judge][a] < hidden.codes[judge][b] ? -1 : 1)); // code order says nothing about time
   }
 
+  #fileHash(entryId) { return this.store.get('SELECT file_hash FROM entries WHERE id = ?', entryId).file_hash; }
+
   #inventScores({ hidden, rules }, judge) {
     return this.#worksOf({ hidden }, judge).map((entry) => {
       const quality = hidden.quality[entry] ?? GUEST_QUALITY;
@@ -227,7 +231,7 @@ export class Contests {
         (dishonest ? 7 : Math.min(7, Math.max(0, quality[i] + randomInt(-1, 2)))));
       const reasons = values.map((v, i) => (dishonest ? DISHONEST_REMARK[hidden.lang]
         : REMARKS[hidden.lang][i][v <= 2 ? 0 : v <= 4 ? 1 : 2]));
-      return { code: hidden.codes[judge][entry], values, reasons };
+      return { code: hidden.codes[judge][entry], file: this.#fileHash(entry), values, reasons };
     });
   }
 
@@ -237,7 +241,10 @@ export class Contests {
     const working = new Set(Object.values(hidden.draw.assignments).flat());
     const opened = Object.values(hidden.ballots).filter((b) => b.scores).length;
     if (opened < working.size && Date.now() < hidden.judgeBy) return;
-    this.#compute(contest); // refuses if some work has too few scores
+    // Too few scores for some work: the contest waits for late judges, it never goes on without them.
+    const enough = Object.values(hidden.draw.assignments)
+      .every((ids) => ids.filter((judge) => hidden.ballots[judge]?.scores).length >= contest.rules.minBallots);
+    if (!enough) return;
     this.#save(contest, 'appeals');
   }
 
@@ -251,11 +258,12 @@ export class Contests {
 
   async #playAppeal(contest) {
     const { id } = this.#entries(contest.id).find((e) => this.#author(e.id).name === 'Team Samruk');
-    await this.#answerAppeal(contest, id, 1);
+    await this.#answerAppeal(contest, id, 1, APPEAL.text[contest.hidden.lang]);
     this.finish(contest.id);
   }
 
-  async #answerAppeal(contest, entryId, criterion) {
+  /** The judge here is simulated and always adds one point. The argument is sealed with the answer. */
+  async #answerAppeal(contest, entryId, criterion, argument) {
     const { hidden, judges } = contest;
     need(!hidden.corrections.some((c) => c.entry === entryId && c.criterion === criterion), 'already-appealed', 409);
     const { before } = this.#compute(contest, []).find((r) => r.entry === entryId).criteria[criterion];
@@ -263,11 +271,12 @@ export class Contests {
       secret: hidden.secret, blockHash: hidden.draw.blockHash, judges,
       entry: { id: entryId, region: this.#author(entryId).region }, assigned: hidden.draw.assignments[entryId],
     });
+    const score = Math.min(7, Math.floor(before) + 1);
     const correction = {
-      entry: entryId, criterion, judge, before, score: Math.min(7, Math.floor(before) + 1),
-      reason: APPEAL.reason[hidden.lang], nonce: randomHex(),
+      entry: entryId, criterion, judge, before, score, argument,
+      reason: APPEAL.reason[hidden.lang][score > before ? 0 : 1], nonce: randomHex(),
     };
-    const value = await seal('fix', contest.id, correctionData(correction, hidden.codes), correction.nonce);
+    const value = await seal('fix', contest.id, correctionData(correction, hidden.codes, this.#fileHash(entryId)), correction.nonce);
     const memo = await createMemo('FIX', contest.id, { judge, seal: value }, hidden.judgeKeys[judge]);
     hidden.corrections.push(correction);
     this.#save(contest, 'appeals', [['FIX', value, memo]]);
@@ -359,17 +368,20 @@ export class Contests {
         app: 'AdilQazy', format: 1, network: this.chain.network, contestKey: contest.contestKey,
         version: entry.version, fileHash: entry.file_hash, authorHash: entry.author_hash, nonce: entry.nonce, seal: entry.seal,
       },
-      record: { status, txid, height }, stage, scores: null,
+      record: { status, txid, height }, stage, criteria: contest.rules.criteria, scores: null,
     };
     if (['appeals', 'sealing', 'finished'].includes(stage)) {
       const opened = this.#opened(hidden).flatMap((b) => b.scores.filter((s) => s.code === hidden.codes[b.judge][entry.id]));
       const { criteria, total } = this.#compute(contest).find((r) => r.entry === entry.id);
       view.scores = {
         total,
-        criteria: criteria.map((c, i) => ({
-          before: c.before, final: c.final, given: opened.map((s) => ({ value: s.values[i], reason: s.reasons[i] })),
-          correction: hidden.corrections.find((x) => x.entry === entry.id && x.criterion === i)?.reason ?? null,
-        })),
+        criteria: criteria.map((c, i) => {
+          const fix = hidden.corrections.find((x) => x.entry === entry.id && x.criterion === i);
+          return {
+            before: c.before, final: c.final, given: opened.map((s) => ({ value: s.values[i], reason: s.reasons[i] })),
+            argument: fix?.argument ?? null, correction: fix?.reason ?? null,
+          };
+        }),
       };
     }
     return view;
@@ -380,8 +392,9 @@ export class Contests {
     const contest = this.#contest(entry.contest_id);
     need(contest.stage === 'appeals', 'not-now', 409);
     need(Number.isInteger(criterion) && contest.rules.criteria[criterion], 'bad-request');
-    need(text(reason, 500) && text(reason, 500).length <= 500, 'no-reason');
-    await this.#answerAppeal(contest, entry.id, criterion);
+    const argument = text(reason, 300);
+    need(argument && argument.length <= 300, 'no-reason');
+    await this.#answerAppeal(contest, entry.id, criterion, argument);
   }
 
   #seat(token) {
@@ -438,6 +451,8 @@ export class Contests {
     } catch {
       throw new UserError('bad-request');
     }
+    const files = new Map(this.#worksOf(contest, judge).map((entry) => [hidden.codes[judge][entry], this.#fileHash(entry)]));
+    need(scores.every((s) => s.file === files.get(s.code)), 'bad-request');
     need(scores.every((s) => s.reasons?.length === s.values.length && s.reasons.every((r) => text(r, 300))), 'no-reason');
     hidden.ballots[judge] = { scores, nonce };
     this.#save(contest, 'judging');
@@ -445,14 +460,14 @@ export class Contests {
 
   /** Everything needed to check a finished contest without trusting this server. */
   async published(id) {
-    const { mailbox, stage, hidden, contestKey, rules, judges, taskHash, task } = this.#contest(id);
+    const { mailbox, stage, hidden, contestKey, rules, judges, task } = this.#contest(id);
     need(stage === 'finished', 'not-now', 409);
     const entries = this.#entries(id);
     const working = new Set(Object.values(hidden.draw.assignments).flat());
     const ballots = this.#opened(hidden);
     const bundle = {
       contestKey, rules, judges, secret: hidden.secret, secretNonce: hidden.secretNonce,
-      task: { text: task, fileHash: taskHash, nonce: hidden.taskNonce }, entries,
+      task: { text: task, hash: await taskHash(task), nonce: hidden.taskNonce }, entries,
       authors: entries.map((e) => ({ entry: e.id, ...this.#author(e.id) })),
       draw: hidden.draw, ballots, unopened: [...working].filter((j) => !ballots.some((b) => b.judge === j)),
       corrections: hidden.corrections, result: hidden.result,

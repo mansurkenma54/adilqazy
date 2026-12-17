@@ -49,6 +49,34 @@ describe('a contest that plays itself', () => {
   });
 });
 
+it('a contest for visitors goes from submission to a public result', async () => {
+  const world = newWorld();
+  const id = await world.contests.create({ kind: 'live' });
+  await world.settle(); await world.contests.addSamples(id, 3); await world.settle();
+  assert.throws(() => world.contests.finish(id), /not-now/);
+  world.contests.close(id); await world.settle();
+  assert.equal(world.contests.publicView(id).stage, 'appeals');
+  world.contests.finish(id); await world.settle();
+  assert.equal(world.contests.lastFinished().id, id);
+  assert.equal((await check(world, await world.contests.published(id))).ok, true);
+});
+
+it('waits for late judges when a work has too few scores', async () => {
+  const world = newWorld();
+  const id = await world.contests.create({ kind: 'live' });
+  await world.settle(); await world.contests.addSamples(id, 1); await world.settle();
+  world.contests.close(id);
+  while (world.contests.publicView(id).stage !== 'judging') { await world.step(); world.chain.mine(); }
+  const { store } = world;
+  const row = store.get('SELECT private_data FROM contests');
+  const hidden = JSON.parse(store.decrypt(Buffer.from(row.private_data, 'base64'), `contest|${id}`));
+  for (const ballot of Object.values(hidden.ballots).slice(0, 2)) delete ballot.scores;
+  hidden.judgeBy = 0;
+  store.run('UPDATE contests SET private_data = ?', store.encrypt(Buffer.from(JSON.stringify(hidden)), `contest|${id}`).toString('base64'));
+  await world.settle();
+  assert.equal(world.contests.publicView(id).stage, 'judging');
+});
+
 describe('a visitor plays the whole trial over HTTP', () => {
   let server; let base; let trial; let token; let seat; let desk; let ballot;
   const call = async (path, { method = 'GET', body, key, plain } = {}) => {
@@ -110,7 +138,8 @@ describe('a visitor plays the whole trial over HTTP', () => {
   });
 
   it('takes a ballot signed in the browser, once, and refuses a stranger’s', async () => {
-    const scores = desk.works.map(({ code }) => ({ code, values: [4, 5], reasons: ['Clear', 'One gap'] }));
+    const scores = await Promise.all(desk.works.map(async ({ code, text }) =>
+      ({ code, file: await sha256(utf8(text)), values: [4, 5], reasons: ['Clear', 'One gap'] })));
     ballot = { scores, nonce: randomHex() };
     const value = await seal('ballot', desk.contest, { judge: desk.judge, scores }, ballot.nonce);
     const send = (key) => createMemo('BALLOT', desk.contest, { judge: desk.judge, seal: value }, key)
@@ -136,6 +165,7 @@ describe('a visitor plays the whole trial over HTTP', () => {
     const after1 = (await call('/api/appeals', { method: 'POST', key: token, body: { criterion: 1, text: 'Look again' } })).body;
     assert.equal(after1.scores.criteria[1].before, scores.criteria[1].before);
     assert.ok(after1.scores.criteria[1].correction);
+    assert.equal(after1.scores.criteria[1].argument, 'Look again');
     assert.equal((await call('/api/appeals', { method: 'POST', key: token, body: { criterion: 1, text: 'Again' } })).body.error, 'already-appealed');
     const text = JSON.stringify(after1);
     for (const { code } of desk.works) assert.ok(!text.includes(code));
@@ -151,6 +181,7 @@ describe('a visitor plays the whole trial over HTTP', () => {
     assert.ok(body.bundle.authors.some((a) => a.name === 'Guest'));
     const sealed = body.bundle.ballots.find((b) => b.judge === desk.judge);
     assert.deepEqual(sealed.scores, ballot.scores);
+    assert.equal(body.bundle.corrections[0].argument, 'Look again');
   });
 
   it('keeps trials apart from each other and from Zcash', async () => {

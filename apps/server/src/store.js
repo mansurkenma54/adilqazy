@@ -51,6 +51,7 @@ export class Store {
     this.#key = Buffer.from(keyHex, 'hex');
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
+    this.db.exec('PRAGMA busy_timeout = 5000'); // tools/contest.js may write at the same time
     this.db.exec(SCHEMA);
   }
 

@@ -10,6 +10,7 @@
     "start": "node --env-file=.env apps/server/src/main.js",
     "simulate": "node tools/simulate.js",
     "test": "node --test \"packages/**/*.test.js\" \"apps/**/*.test.js\"",
+    "contest": "node --env-file=.env tools/contest.js",
     "verify": "node --env-file=.env tools/verify.js",
     "check:testnet": "node --env-file=.env tools/testnet-check.js"
   }

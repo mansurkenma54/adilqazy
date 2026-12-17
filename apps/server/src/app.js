@@ -123,7 +123,7 @@ export function createHandler({ world: mainWorld, trials, snapshot, trustProxy =
 
     'GET /api/results': async ({ world }) => {
       if (world === mainWorld && snapshot) return { ...snapshot, saved: true };
-      const finished = world.contests.latest(world === mainWorld ? 'recorded' : 'trial', 'finished');
+      const finished = world.contests.lastFinished();
       if (!finished) throw new UserError('no-results', 404);
       return world.contests.published(finished.id);
     },

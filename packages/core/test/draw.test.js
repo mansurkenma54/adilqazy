@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  codesFor, createMemo, createSigner, drawAppealJudge, drawJury, median, outliers, parseMemo, randomHex,
+  createMemo, createSigner, drawAppealJudge, drawCodes, drawJury, median, outliers, parseMemo, randomHex,
   rank, sha256, total, utf8,
 } from '../src/index.js';
 
@@ -62,8 +62,10 @@ describe('codes', () => {
   it('differ between judges and never repeat for one judge', async () => {
     const secret = randomHex();
     const entryIds = Array.from({ length: 400 }, () => randomHex(4));
-    const a = await codesFor({ secret, judge: judges[0].id, entryIds });
-    const b = await codesFor({ secret, judge: judges[1].id, entryIds });
+    const all = await drawCodes({ secret, judges: judges.map((j) => j.id), entryIds });
+    const a = all[judges[0].id];
+    const b = all[judges[1].id];
+    assert.equal(new Set(Object.values(all).flatMap(Object.values)).size, judges.length * entryIds.length);
     assert.equal(new Set(Object.values(a)).size, 400);
     const same = entryIds.filter((id) => a[id] === b[id]).length;
     assert.ok(same <= 2, `${same} equal codes`);

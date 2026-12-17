@@ -1,5 +1,50 @@
 # Evidence from the Zcash testnet
 
+Two olympiads were run in the current format, the first two sections. The runs below them used earlier versions of the
+format, so today's verifier does not accept their data.
+
+## The example olympiad, 18 December 2026
+
+Contest `b7915bc6c054cb80`: 6 invented works, a registry of 30 simulated judges, one appeal. Draw block 4756493,
+`00000d4a985c8c97b54daa1174aaecc7a06ae487b628a3c693acefab6c453772`. Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json).
+
+| Block | Records | Transaction |
+| --- | --- | --- |
+| 4756483 | 1 RULES, 1 TASK | `fa9a8a418d3a37cfaaabac98f6a96037b3cf2dd8025d0aa736dbcca3682736d9` |
+| 4756489 | 6 ENTRY | `477f4dc2ee6c1d258ae08110496428a3896cfcdcd55cc2d94fba6d4b300767ea` |
+| 4756491 | 1 CLOSE | `d6f88fe3655651b8bb68e7e6d76f981e1a648c31834e78a94470b05220b6b774` |
+| 4756498 | 8 BALLOT | `5ff08ba11d1f60d3d6355a4ec915353b005274bd2e6a5424521e52584e07c1b9` |
+| 4756504 | 1 FIX | `23c60abdd67f82f4d34cece9401c940893ff75c5666c807d036e022b9fb820b0` |
+| 4756508 | 1 RESULT | `f6d1c6e4a58479fa5f8e85b8e534edc7a2a5d41a8ed225a39efc9f239b1e27a6` |
+
+`deploy/check.sh` created a new wallet from the viewing key below and saw exactly these 19 records. All 9 checks passed, and a
+receipt was found in the result, in 64 seconds. With one ballot counted twice in the file, the check failed. Node.js ran on
+Windows and zecd in WSL during this check.
+
+Anyone can read the records with this key (birthday 4756378):
+
+```
+uviewtest1cex7jpe8rjpfydwqhdgr5cu63uktk8sejfmkv8njqhst5vxtjyrd5uveum0f9elrztgalelqsd7laucm6c59prfxq092makalyyg5sw3awf8cm4teqlxayqw6cgs8esf3vhqmsxf2gmt47d5vl93x07h953whzgqv7hlwtzfv6qu24phke26exzext6sw9g07jjp4crrvj235gyj9xwp7kgzhvvkxpeeqgz7carxrweuf9h3aphh7sr8yz6xqlp3t2f2hlhdhrkearvjg4et6s6fttl8pkehjehyrh3scqak5ymkfysefedjqskd298r6k8j9fe76gtlp62uz5l4c2p827vdt05egs52dz682muf2f4lpywnus33xwrwjqguph2sxxfanefxwvwmfv802efp9vtumfg847ujwa3q59z30hkra540wlkn3sp684vrg8wa5wepnsn3qq2tdky60fe423drme64mmzhpu9pvnfugg2vtu2hjzus
+```
+
+## A contest run by hand, 18 December 2026
+
+Contest `c4a1a94859ad5948`. Two works were handed in on the website, the organiser used `npm run contest -- close` and
+`-- finish`, and one participant appealed from the page of their work. Draw block 4756500. All 9 checks of `deploy/check.sh`
+passed on these 13 records.
+
+| Block | Records | Transaction |
+| --- | --- | --- |
+| 4756483 | 1 RULES, 1 TASK | `fe6a0323bfee6dc60e8165c49e10d533d95d3d59243545573dd8529d78ad40e2` |
+| 4756493 | 1 ENTRY | `e5f934917572e76eb7645400882c2f3593777a2653ab54bd73c0fbd9d6fb0f84` |
+| 4756494 | 1 ENTRY | `d1bc5ec9eac25635ebf61f3d414844414fd8a6e4c995cb836608668088101444` |
+| 4756498 | 1 CLOSE | `7adf93a4542997fba7b74df4b4d21b7b64961cea584c28e94d9325c0aecc7a07` |
+| 4756506 | 6 BALLOT | `39d24bd07bb97d2c8e5b65eb554c451ff2a6404f0251cd2722956b8d8e8fe81c` |
+| 4756509 | 1 FIX | `d8d1dcc896e7debab2e23a2e56f6cc89558d0286aee0ed9e4b03d03a74bdb10c` |
+| 4756513 | 1 RESULT | `00cab57ca0a57ce26a8a736bb4fd6e0cc9cc476a8179a602f300d749ed9c68f8` |
+
+# Earlier runs
+
 Run on 17 December 2026 with zecd 0.11.0-rc1 and `testnet.zec.rocks:443`.
 Command: `npm run check:testnet`.
 
@@ -64,9 +109,3 @@ draw block 4756247, `00003763235ce2d2a8d7c61411ccfb4e96659678a9820ae3e4c323ffcd4
 `deploy/check.sh` created a new wallet from the viewing key below. It saw exactly these 19 records
 and none of the contest that was still open. All 9 checks passed in 22 seconds. With one score changed
 in the file, the check failed. Node.js ran on Windows and zecd in WSL during this check.
-
-Anyone can read the records with this key (birthday 4756137):
-
-```
-uviewtest1v2m33q6tg2qfuq0c3pm0fmrkuafnwmg3h804cmy49m9s3h3vnmmwxr9rdmarswh8jh7w0v6fjvwmy5czq7nn7mfwmk58aq3n0s2ass5n3k65h75g58sfuwlzfrvfueezzsj34hxg0rvya4w7yl8s7lpn2h5hverj00pxh44az5jadhs6w4mpzh3xyluw8s6zhatcgaxq3sewj2jxsc4ddt0zk5jt6jye3h2c5lshfayte6wr0e26ek2jsmvjak7pcd2n5klf00yuxyd4t9my2sffdqdkenz59z5rxcj3vvj3rnm4jmmqld2d8h6dz4t5h2nan5makavfpqpk0z3jmzrst59elx64k3laermfqem0jadrf4rxrc8scuzghpynuaukhjp7h7q8fjl0qu5f9x58dt27pugr6ztrx5fsjjmvghf8e3a3we4acd4wycp46szag4cj9lz6uytty9v8j3j3xtt6fauqy8lljlj6pmhclpkj4vfz3trw
-```

@@ -157,3 +157,29 @@ pre { margin: 0; padding: .8rem 1rem; background: var(--paper); overflow-x: auto
 
 /* A wide table scrolls inside its own box and never widens the page. */
 .stack, .draw, .jury, .results-main, .results-side, .cheat, .act { grid-template-columns: minmax(0, 1fr); }
+
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; }
+.tabs [aria-current] { text-decoration-thickness: 3px; font-weight: 750; }
+.tabs .ready::after { content: " ✓"; color: var(--moss); }
+[aria-invalid="true"] { border-color: var(--madder); }
+textarea#why { resize: vertical; field-sizing: content; min-height: 5.5rem; }
+.far { color: var(--madder); font-weight: 650; font-size: 1rem; margin-left: .8rem; }
+.sheets { margin-top: calc(var(--step) * 1.5); padding-top: var(--step); border-top: 3px solid var(--ink); }
+.sheets details { margin: 0; padding: .7rem 0; border-top: 0; border-bottom: 1px solid #c3cde2; }
+.sheets h2 { margin-bottom: .5rem; }
+.sheets summary { font-size: 1.1rem; }
+.sheets ul { padding: .8rem 0 .4rem 1.2rem; gap: 1rem; }
+.verdict details { margin: .5rem 0 0; padding: 0; border: 0; }
+.verdict summary { font-size: 1rem; }
+.sheets + section, .sheets + p { margin-top: calc(var(--step) * 1.5); }
+
+/* On a phone the verdict comes right after the heading, before the standings. */
+@media (max-width: 52rem) {
+  .results { gap: 1.25rem; }
+  .results-main, .results-side { display: contents; }
+  .results > * > * { order: 1; }
+  .results h1 { order: -3; }
+  .results .status { order: -2; }
+  .results .lead { order: -1; }
+  .results .cheat { order: 2; }
+}

@@ -21,7 +21,8 @@ export function computeTricks({ bundle }) {
       b.entries = b.entries.filter((x) => x.id !== entry);
     },
     fix({ bundle: b }) { b.corrections = []; },
-    task({ bundle: b }) { b.task.fileHash = b.task.fileHash.replace(/^./, (c) => (c === '0' ? '1' : '0')); },
+    task({ bundle: b }) { for (const lang of Object.keys(b.task.text)) b.task.text[lang] += ' 4 + 4 = 8.'; },
+    vote({ bundle: b }) { b.ballots.push(structuredClone(b.ballots[0])); },
     block(data) { data.blockHash = data.blockHash.replace(/.$/, (c) => (c === '0' ? '1' : '0')); },
   };
   if (!bundle.corrections.length) delete tricks.fix;
