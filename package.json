@@ -1,0 +1,16 @@
+{
+  "name": "adilqazy",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Open protocol and reference app for verifiable olympiad judging on Zcash",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --env-file=.env apps/server/src/main.js",
+    "simulate": "node tools/simulate.js",
+    "test": "node --test \"packages/**/*.test.js\" \"apps/**/*.test.js\"",
+    "verify": "node --env-file=.env tools/verify.js",
+    "check:testnet": "node --env-file=.env tools/testnet-check.js"
+  }
+}
