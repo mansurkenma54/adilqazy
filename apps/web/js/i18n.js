@@ -29,7 +29,9 @@ export function setLanguage(code) {
 export const pick = (value) => (typeof value === 'string' ? value : value?.[lang] ?? value?.en ?? value?.ru ?? '');
 
 const LOCALE = { en: 'en-GB', ru: 'ru-RU', kk: 'kk-KZ' };
-export const when = (time) => new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: 'medium', timeStyle: 'short' }).format(time);
+const NUMERIC_KAZAKH_DATE = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false };
+export const when = (time) => new Intl.DateTimeFormat(LOCALE[lang], lang === 'kk'
+  ? NUMERIC_KAZAKH_DATE : { dateStyle: 'medium', timeStyle: 'short' }).format(time);
 
 /** 57.14 in English, 57,14 in Russian and Kazakh. */
 export const points = (n) => n.toLocaleString(LOCALE[lang], { minimumFractionDigits: 2, maximumFractionDigits: 2 });
