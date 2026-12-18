@@ -11,6 +11,6 @@ export function h(selector, ...rest) {
     else if (name in node && name !== 'role') node[name] = value;
     else node.setAttribute(name, value);
   }
-  node.append(...rest.flat().filter((child) => child !== null && child !== undefined && child !== false));
+  node.append(...rest.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   return node;
 }

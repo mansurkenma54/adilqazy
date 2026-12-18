@@ -14,8 +14,8 @@ records using the published viewing key.
 
 ## Team
 
-- Арыстанбай Әбілмансұр — full-stack development, Zcash integration, protocol, testing and deployment.
-- Ақбаева Қарақат — UI/UX design, visual design and user experience.
+- Abilmansur Arystanbay — full-stack development, Zcash integration, protocol, testing and deployment.
+- Karakat Akbayeva — UI/UX design, visual design and user experience.
 
 ## Project Description
 

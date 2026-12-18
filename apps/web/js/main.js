@@ -39,7 +39,7 @@ function header(name) {
   };
   menu.onclick = () => toggle(!nav.classList.contains('open'));
   nav.onclick = () => toggle(false);
-  const language = h('select.language', { 'aria-label': t.language, onchange: (e) => { setLanguage(e.target.value); show(); } },
+  const language = h('select.language', { 'aria-label': t.language, onchange: async (e) => { await setLanguage(e.target.value); show(); } },
     LANGUAGES.map(([code, label]) => h('option', { value: code, selected: code === lang }, label)));
   document.getElementById('top').replaceChildren(h('div.wrap.bar',
     h('a.brand', { href: '#/' }, h('img', { src: '/icon.svg', width: 32, height: 32, alt: '' }), 'SealScore'),
@@ -51,7 +51,7 @@ function header(name) {
     network.classList.toggle('down', s.network !== 'simulation' && (!s.tip || s.problem));
     const label = s.network === 'simulation' ? t.sandbox : s.tip && !s.problem ? t.testnet(s.tip) : t.zcashDown;
     network.replaceChildren(h('span.pulse'), h('span.network-label', label),
-      s.network === 'testnet' && h('span.network-short', 'Testnet'));
+      ...(s.network === 'testnet' ? [h('span.network-short', 'Testnet')] : []));
     network.title = s.network === 'simulation' ? t.sandboxHint : label;
     // Without Zcash every page says so once, under the header, instead of in every sentence.
     if (s.network === 'simulation') document.getElementById('top').append(h('p.sandbox-strip', h('span.wrap', icon('alert'), t.sandboxStrip,
@@ -89,7 +89,11 @@ export async function show({ quiet = false } = {}) {
   if (mine !== visit) return;
   // A quiet refresh keeps what the person is typing: only pages that allow it are redrawn.
   if (quiet && main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
+  // Nor does it drop text that was typed but not sent yet, or close a section the person opened.
+  if (quiet && [...main.querySelectorAll('input:not([readonly]), textarea:not([readonly])')].some((field) => field.value !== field.defaultValue)) return;
+  const opened = new Set([...main.querySelectorAll('details[open] > summary')].map((s) => s.textContent));
   main.replaceChildren(...content);
+  if (quiet) for (const s of main.querySelectorAll('details > summary')) if (opened.has(s.textContent)) s.parentElement.open = true;
   document.title = `${main.querySelector('h1')?.textContent || 'SealScore'} | SealScore`;
   if (!quiet) {
     window.scrollTo(0, 0);

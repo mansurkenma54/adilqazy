@@ -1,29 +1,35 @@
 import { en } from './words-en.js';
-import { kk } from './words-kk.js';
-import { ru } from './words-ru.js';
 
-export const LANGUAGES = [['kk', 'Қазақша'], ['ru', 'Русский'], ['en', 'English']];
-const WORDS = { en, ru, kk };
+export const LANGUAGES = [['en', 'English'], ['kk', 'Қазақша'], ['ru', 'Русский']];
+// Most visitors read English, so the other two are fetched only when chosen.
+const WORDS = { en };
+const LOAD = {
+  kk: () => import('./words-kk.js').then((m) => m.kk),
+  ru: () => import('./words-ru.js').then((m) => m.ru),
+};
+const known = (code) => code === 'en' || Object.hasOwn(LOAD, code);
 
-function first() {
-  try {
-    const saved = localStorage.getItem('lang');
-    if (WORDS[saved]) return saved;
-  } catch { /* no storage */ }
-  const browser = (navigator.language ?? 'en').slice(0, 2);
-  return WORDS[browser] ? browser : 'en';
-}
-
-export let lang = first();
+export let lang = 'en';
 /** Texts of the chosen language. A missing text falls back to English, never to a blank. */
-export let t = new Proxy(WORDS[lang], { get: (words, key) => words[key] ?? en[key] });
+export let t = new Proxy(en, { get: (words, key) => words[key] ?? en[key] });
 
-export function setLanguage(code) {
-  if (!WORDS[code]) return;
+function use(code) {
   lang = code;
   t = new Proxy(WORDS[code], { get: (words, key) => words[key] ?? en[key] });
+}
+
+export async function setLanguage(code) {
+  if (!known(code)) return;
+  WORDS[code] ??= await LOAD[code]();
+  use(code);
   try { localStorage.setItem('lang', code); } catch { /* this page only */ }
 }
+
+// English unless the visitor chose another language on this site before.
+try {
+  const saved = localStorage.getItem('lang');
+  if (known(saved) && saved !== 'en') { WORDS[saved] = await LOAD[saved](); use(saved); }
+} catch { /* no storage or no network: stay in English */ }
 
 /** Names saved in several languages ({ en, ru }) or in one (a string). */
 export const pick = (value) => (typeof value === 'string' ? value : value?.[lang] ?? value?.en ?? value?.ru ?? '');

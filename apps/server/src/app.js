@@ -1,6 +1,7 @@
 // HTTP layer: static files, the JSON API, limits and security headers.
 
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -282,12 +283,16 @@ export function createHandler({
     }
   }
 
-  async function serveFile(path, response) {
+  // A repeat visit asks "has it changed?" and gets an empty answer instead of the whole file.
+  async function serveFile(path, request, response) {
     const [prefix, folder] = STATIC.find(([start]) => path.startsWith(start));
     const target = normalize(join(folder, decodeURIComponent(path.slice(prefix.length)) || 'index.html'));
     if (!target.startsWith(folder + sep) || !TYPES[extname(target)]) throw new UserError('not-found', 404);
     const content = await readFile(target).catch(() => { throw new UserError('not-found', 404); });
-    response.writeHead(200, { 'content-type': TYPES[extname(target)], 'cache-control': 'no-cache' }).end(content);
+    const tag = `"${createHash('sha256').update(content).digest('base64url').slice(0, 22)}"`;
+    const headers = { 'content-type': TYPES[extname(target)], 'cache-control': 'no-cache', etag: tag };
+    if (request.headers['if-none-match'] === tag) response.writeHead(304, headers).end();
+    else response.writeHead(200, headers).end(content);
   }
 
   return async (request, response) => {
@@ -298,7 +303,7 @@ export function createHandler({
       const { pathname, searchParams } = new URL(request.url, 'http://localhost');
       const name = `${request.method} ${pathname}`;
       if (request.method === 'GET' && !pathname.startsWith('/api/')) {
-        await serveFile(pathname, response);
+        await serveFile(pathname, request, response);
         return;
       }
       limitApi(address);
