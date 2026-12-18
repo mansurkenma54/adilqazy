@@ -193,8 +193,9 @@ Custom live contests use an organizer access code to protect the limited testnet
 quota is configurable with `PUBLIC_PRACTICE_LIMIT`; it is disabled by default when installing locally.
 Judges can also run the complete creation workflow instantly from https://sealscore.vercel.app, or run it locally.
 
-**[English demo video, 1:58](docs/sealscore-demo.mp4)** — a recorded walkthrough of the live testnet and the
-marked sandbox practice, with English narration.
+**[Demo video, 2:54, 1080p](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)): the problem,
+the idea, how an olympiad runs, why it needs Zcash shielded memos and viewing keys, the architecture, then the live
+testnet site, a tampering attempt that the verifier catches, a file check, and a real run of `deploy/check.sh`.
 
 ![Results of the testnet olympiad recomputed in the browser](docs/design/new-results.jpg)
 
