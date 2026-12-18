@@ -43,25 +43,53 @@ export async function invite({ param: inviteToken, go }) {
 
 function scoreInput(criterion, value, onPick) {
   const group = h('div.scores', { role: 'radiogroup', 'aria-label': criterion });
+  function choose(index, focus = false) {
+    buttons.forEach((button, i) => {
+      button.setAttribute('aria-checked', String(i === index));
+      button.tabIndex = i === index ? 0 : -1;
+    });
+    onPick(index);
+    if (focus) buttons[index].focus();
+  }
   const buttons = Array.from({ length: MAX + 1 }, (_, n) => h('button.score', {
-    type: 'button', role: 'radio', 'aria-checked': String(value === n), 'aria-label': `${criterion}: ${n}`,
-    onclick: () => {
-      buttons.forEach((b, i) => b.setAttribute('aria-checked', String(i === n)));
-      onPick(n);
+    type: 'button', role: 'radio', tabIndex: value === n || (value == null && n === 0) ? 0 : -1,
+    'aria-checked': String(value === n), 'aria-label': `${criterion}: ${n}`, onclick: () => choose(n),
+    onkeydown: (event) => {
+      const next = { ArrowLeft: (n + MAX) % (MAX + 1), ArrowUp: (n + MAX) % (MAX + 1),
+        ArrowRight: (n + 1) % (MAX + 1), ArrowDown: (n + 1) % (MAX + 1), Home: 0, End: MAX }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      choose(next, true);
     },
   }, String(n)));
   group.append(...buttons);
   return group;
 }
 
+/** Hash the exact response given to the judge. Never fetch another copy while signing. */
+async function showWork(box, token, code, remember) {
+  box.replaceChildren(t.loading);
+  try {
+    const file = await api.work(token, code);
+    const hash = await sha256(Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0)));
+    remember(hash);
+    box.replaceChildren(fileView(file, code));
+  } catch (error) {
+    box.replaceChildren(h('p.error', t.errorTexts[error.message] ?? t.failed));
+  }
+}
+
 /** One work: the file, a score and a reason for each criterion. Typed scores survive a reload. */
 function workCard(token, desk, work, saved, onChange) {
-  const box = h('div.work-file', h('button.button.small.quiet', { type: 'button', onclick: async () => {
-    box.replaceChildren(t.loading);
-    try { box.replaceChildren(fileView(await api.work(token, work.code), work.code)); } catch (e) { box.replaceChildren(t.errorTexts[e.message] ?? t.failed); }
-  } }, icon('file'), t.openWork));
   const row = saved[work.code] ??= { values: desk.criteria.map(() => null), reasons: desk.criteria.map(() => '') };
-  return h('article.work.stack', h('div.row', h('h3', t.workCode(work.code)), h('span.hint', `.${work.extension}`)), box,
+  const viewed = h('p.state.good', { hidden: !row.file }, icon('check'), t.fileHashRetained);
+  const box = h('div.work-file', h('button.button.small.quiet', { type: 'button', onclick: () => showWork(box, token, work.code, (hash) => {
+    if (row.file && row.file !== hash) throw new Error('work-changed');
+    row.file = hash;
+    onChange();
+    viewed.hidden = false;
+  }) }, icon('file'), t.openWork));
+  return h('article.work.stack', h('div.row', h('h3', t.workCode(work.code)), h('span.hint', `.${work.extension}`)), box, viewed,
     desk.criteria.map((c, i) => h('div.criterion.stack.tight',
       h('p.criterion-name', h('strong', pick(c.name)), h('span.hint', ` ×${c.weight}`)),
       scoreInput(pick(c.name), row.values[i], (n) => { row.values[i] = n; onChange(); }),
@@ -82,7 +110,7 @@ export async function desk({ param: token, refresh, onLeave }) {
   };
 
   // Scores sealed earlier are opened as soon as their record is in a block.
-  if (state.ballot && state.ballot.mined && !state.ballot.opened && place.ballot) {
+  if (state.ballot && state.ballot.canOpen && !state.ballot.opened && place.ballot) {
     try {
       await api.openBallot(token, place.ballot);
       return desk({ param: token, refresh, onLeave });
@@ -114,8 +142,8 @@ export async function desk({ param: token, refresh, onLeave }) {
         const row = saved[work.code];
         if (!row || row.values.some((v) => v === null)) throw new Error('missing-score');
         if (row.reasons.some((r) => !r.trim())) throw new Error('no-reason');
-        const file = await sha256(Uint8Array.from(atob((await api.work(token, work.code)).data), (c) => c.charCodeAt(0)));
-        scores.push({ code: work.code, file, values: row.values, reasons: row.reasons.map((r) => r.trim()) });
+        if (!row.file) throw new Error('work-unseen');
+        scores.push({ code: work.code, file: row.file, values: row.values, reasons: row.reasons.map((r) => r.trim()) });
       }
       if (!window.confirm(t.sealConfirm)) return;
       const ballot = { scores, nonce: randomHex() };
@@ -135,13 +163,14 @@ export async function desk({ param: token, refresh, onLeave }) {
   } else if (state.appeals.length) {
     body = h('section.stack', h('h2', t.appealsTitle), state.appeals.map((a) => {
       let score = null;
+      let file = null;
       const reason = h('textarea', { rows: 3, maxLength: 1000 });
       const send = h('button.button.sun', { type: 'button' }, t.answerButton);
       const own = errorBox();
       send.onclick = action(send, own, async () => {
         if (score === null) throw new Error('missing-score');
         if (!reason.value.trim()) throw new Error('no-reason');
-        const file = await sha256(Uint8Array.from(atob((await api.work(token, a.code)).data), (c) => c.charCodeAt(0)));
+        if (!file) throw new Error('work-unseen');
         const answer = { code: a.code, criterion: a.criterion, score, reason: reason.value.trim(), nonce: randomHex() };
         const data = correctionData({ ...answer, entry: 'x', judge: state.judge, argument: a.argument, before: a.before },
           { [state.judge]: { x: a.code } }, file);
@@ -150,9 +179,10 @@ export async function desk({ param: token, refresh, onLeave }) {
         await api.answer(token, answer);
         refresh();
       });
-      const view = h('div.work-file', h('button.button.small.quiet', { type: 'button', onclick: async () => {
-        view.replaceChildren(fileView(await api.work(token, a.code), a.code));
-      } }, icon('file'), t.openWork));
+      const view = h('div.work-file', h('button.button.small.quiet', { type: 'button', onclick: () => showWork(view, token, a.code, (hash) => {
+        if (file && file !== hash) throw new Error('work-changed');
+        file = hash;
+      }) }, icon('file'), t.openWork));
       return h('article.work.stack', h('h3', t.workCode(a.code)),
         h('p', t.appealAbout(pick(state.criteria[a.criterion].name), a.before)), h('blockquote', a.argument), view,
         scoreInput(pick(state.criteria[a.criterion].name), null, (n) => { score = n; }),

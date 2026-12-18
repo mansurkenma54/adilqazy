@@ -32,6 +32,11 @@ export function assertRules(rules, judges) {
   need(whole(rules.minBallots, 1, rules.perEntry) && rules.minBallots * 2 > rules.perEntry, 'a work needs scores from most of its judges');
   need(whole(rules.drawDelay, 1, 1000), 'the draw block must come after closing');
   need(whole(rules.judgingHours, 1, 8760), 'time for judging');
+  // Earlier published contests did not commit to these two fields.
+  if ('appealSeconds' in rules || 'closesAt' in rules) {
+    need(rules.closesAt === null || whole(rules.closesAt, 1, Number.MAX_SAFE_INTEGER), 'submission deadline');
+    need(whole(rules.appealSeconds, rules.practice === true ? 60 : 86400, 7 * 86400), 'appeal window');
+  }
   need(rules.criteria.length && rules.criteria.every((c) => whole(c.weight, 1, 1000)), 'criteria');
   need(new Set(judges.map((j) => j.id)).size === judges.length
     && new Set(judges.map((j) => j.publicKey)).size === judges.length, 'every judge needs their own id and key');

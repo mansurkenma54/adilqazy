@@ -9,11 +9,16 @@ import { computeTricks } from './tricks.js';
 import { download, icon, now, page } from './ui.js';
 
 /** The same verifier as the command line. The block hash comes with the data, and the verifier compares it. */
-export const verify = ({ bundle, records, blockHash }) => verifyContest({
+export const verify = ({ bundle, records, blockHash, blockTimes }) => verifyContest({
   bundle, records,
   blockHash: async (height) => {
     if (height !== bundle.draw.height) throw new Error('the draw used another block');
     return blockHash;
+  },
+  blockTime: async (height) => {
+    const time = blockTimes?.[height];
+    if (!Number.isFinite(time)) throw new Error('the block timestamp is missing');
+    return time;
   },
 });
 
@@ -62,7 +67,7 @@ function corrections(bundle) {
     t.changedFrom(c.before, c.score), `. ${t.judgeSaid(judgeName(bundle, c.judge))} ${c.reason}`, h('p.hint', `${t.argument} ${c.argument}`)))));
 }
 
-export async function resultsView(data, { mine } = {}) {
+export async function resultsView(data, { mine, isExample = false } = {}) {
   const status = h('div', { tabindex: -1 });
   const board = h('div.stack');
   const answer = await verify(data);
@@ -75,7 +80,7 @@ export async function resultsView(data, { mine } = {}) {
   show(data, answer, false);
 
   const tricks = computeTricks(data);
-  const tamper = h('details.panel', h('summary', t.tamperTitle), h('div.stack.tight', h('p', t.tamperText),
+  const tamper = h('details.panel', { open: isExample }, h('summary', t.tamperTitle), h('div.stack.tight', h('p', t.tamperText),
     h('div.actions', Object.keys(tricks).map((name) => h('button.button.small.quiet', { type: 'button', onclick: async () => {
       const copy = structuredClone(data);
       await tricks[name](copy);
@@ -87,11 +92,12 @@ export async function resultsView(data, { mine } = {}) {
   return h('div.stack',
     status, board,
     own && h('p.state' + (inResult ? '.good' : '.warn'), icon(inResult ? 'check' : 'alert'), inResult ? t.ownInResult : t.ownMissing),
-    corrections(data.bundle), await sheets(data.bundle), tamper,
-    h('section.panel.stack', h('h2', t.ownCheckTitle), h('p', t.ownCheckText),
-      h('pre', 'bash deploy/check.sh sealscore-results.json'),
+    tamper, corrections(data.bundle), await sheets(data.bundle),
+    h('section.panel.stack', h('h2', data.viewing ? t.ownCheckTitle : t.sandboxExportTitle),
+      h('p', data.viewing ? t.ownCheckText : t.sandboxExportText),
+      data.viewing && h('pre', 'bash deploy/check.sh sealscore-results.json'),
       h('div.actions', h('button.button', { type: 'button', onclick: () => download('sealscore-results.json',
-        { network: data.network, viewing: data.viewing, blockHash: data.blockHash, bundle: data.bundle, records: data.records }) },
+        { network: data.network, viewing: data.viewing, blockHash: data.blockHash, blockTimes: data.blockTimes, bundle: data.bundle, records: data.records }) },
       icon('download'), t.downloadResults)),
       data.viewing && h('details', h('summary', t.viewingKey), h('p.hint.mono', data.viewing.key)),
       h('p.hint', t.contestKey(answer.contest))),
@@ -105,10 +111,11 @@ export async function example() {
   const data = await api.example();
   const { bundle } = data;
   return page(
-    h('div.stack.tight', h('p.eyebrow-role', icon('shield'), t.examplePage), h('h1', pick(bundle.rules.title)),
+    h('div.page-head.stack.tight', h('p.eyebrow-role', icon('shield'), t.examplePage), h('h1', pick(bundle.rules.title)),
       h('p.lead.dark', t.exampleLead(data.records.length, bundle.entries.length, bundle.judges.length))),
     now(t.exampleNowTitle, t.exampleNowText),
+    h('div.actions', h('a.button', { href: '#/check' }, icon('file'), t.sampleCheckLink)),
+    await resultsView(data, { isExample: true }),
     h('section.panel.stack', h('h2', t.taskLabel), h('p.pre', pick(bundle.task.text.text ?? bundle.task.text))),
-    await resultsView(data),
   );
 }

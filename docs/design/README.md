@@ -1,5 +1,26 @@
 # SealScore design review
 
+## Current responsive workspace (19 December 2026)
+
+The final design uses a light navigation rail on desktop, a compact mobile menu, local Inter typography,
+blue primary actions and separate green/red verification states. Real evidence, actions and the current stage
+are visible without navigating through promotional screens.
+
+| Current screen | Preview |
+| --- | --- |
+| Live testnet homepage | [Desktop](new-home.jpg) |
+| Create olympiad | [Desktop](new-create-1265.jpg) |
+| Organizer workspace | [Desktop](new-manage.jpg) · [Mobile](new-manage-mobile.jpg) |
+| File and receipt verification | [Desktop](new-check.jpg) |
+| Published results | [Desktop](new-results.jpg) |
+
+Reference patterns were studied from the [Colosseum World’s Fair Zcash winners](https://blog.colosseum.com/announcing-the-winners-of-crypto-worlds-fair/),
+including [Gleyo](https://gleyo.app/), [ZOL.cash](https://zol.cash/), [Sotto](https://colosseum.com/arena/projects/sotto-2)
+and [ZEC-OS](https://zec-os.com/). The workspace prioritizes immediate actions, visible network evidence and
+role-based navigation. The visual system is specific to SealScore.
+
+## Earlier design studies
+
 [Chosen mark and rationale](../logo/README.md) · [Three logo studies](../logo/compare.png) · [Link preview](../../apps/web/og.png)
 
 The first screen pairs an exam sheet with the top three results. Visitors can raise one score on a copy, see which check failed and undo the change. The same browser verifier runs on the full results page.

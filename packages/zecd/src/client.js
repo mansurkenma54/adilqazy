@@ -42,6 +42,11 @@ export class Zecd {
   }
 
   blockHash(height) { return this.call('getblockhash', height); }
+  async blockTime(height) {
+    const header = await this.call('getblockheader', await this.blockHash(height), true);
+    if (!Number.isSafeInteger(header.time)) throw new Error('invalid block timestamp');
+    return header.time * 1000;
+  }
   tip() { return this.call('getblockcount'); }
 
   /** Every live memo this wallet received. Unmined records have height null. */

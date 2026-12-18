@@ -78,7 +78,7 @@ export class Assistants {
       const value = await seal('ballot', id, { judge, scores }, nonce);
       await contests.remember(id, judge, { scores, nonce }); // a person's browser keeps this
       await contests.sealBallot(own.token, await createMemo('BALLOT', id, { judge, seal: value }, own.privateKey));
-    } else if (desk.stage === 'judging' && desk.ballot?.mined && !desk.ballot.opened) {
+    } else if (desk.stage === 'judging' && desk.ballot?.canOpen && !desk.ballot.opened) {
       await contests.openBallot(own.token, own.ballot);
     }
     for (const { code, criterion, argument, before } of desk.appeals) {

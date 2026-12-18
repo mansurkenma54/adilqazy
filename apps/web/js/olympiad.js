@@ -65,7 +65,7 @@ export async function olympiad({ param: id, go, refresh, onLeave }) {
       myWork && h('a.button.quiet', { href: `#/work/${myWork.token}` }, t.openMyWork)),
     closing: () => now(t.oClosingTitle, t.oClosingText),
     judging: () => now(t.oJudgingTitle, t.oJudgingText(view.judgeBy ? when(view.judgeBy) : '')),
-    appeals: () => now(t.oAppealsTitle, t.oAppealsText),
+    appeals: () => now(t.oAppealsTitle, view.appealUntil && Date.now() >= view.appealUntil ? t.appealClosedText : t.oAppealsText),
     sealing: () => now(t.oSealingTitle, t.oSealingText),
     finished: () => now(t.oFinishedTitle, t.oFinishedText),
   }[view.stage]();
@@ -83,9 +83,10 @@ export async function olympiad({ param: id, go, refresh, onLeave }) {
   }
 
   return page(
-    h('div.stack.tight', h('p.eyebrow-role', icon('globe'), t.olympiadPage), h('h1', title),
+    h('div.page-head.stack.tight', h('p.eyebrow-role', icon('globe'), t.olympiadPage), h('h1', title),
       h('div.badges', view.practice && h('span.badge.practice', t.practice), sandbox && h('span.badge.sandbox', t.sandbox))),
     stages(view.stage), box,
+    view.stage === 'appeals' && view.appealUntil && Date.now() < view.appealUntil && h('p.state', icon('time'), t.appealDeadline(when(view.appealUntil))),
     mine.length > 0 && h('ul.places', mine.map((p) => h('li', h('a.place', { href: `#/${{ organiser: 'manage', judge: 'judge', participant: 'work' }[p.role]}/${p.token}` },
       h('span.role', t.roles[p.role]), h('strong', t.openMine[p.role]), icon('arrow'))))),
     view.stage === 'open' && !myWork && submitForm(view, go, sandbox),
@@ -97,9 +98,10 @@ export async function olympiad({ param: id, go, refresh, onLeave }) {
       h('dt', t.judgesInRegistry), h('dd', String(view.judgeCount)),
       view.closesAt && h('dt', t.closesLabel), view.closesAt && h('dd', when(view.closesAt)),
       h('dt', t.hoursLabel), h('dd', t.hours(view.judgingHours))),
-    h('p.hint', t.rulesSealed)),
-    h('section.panel.stack', h('h2', t.recordsTitle), h('p.hint', t.recordsPublicHint), records(view.records, status.network),
+    h('p.hint', sandbox ? t.simulatedRulesSealed : t.rulesSealed)),
+    h('section.panel.stack', h('h2', sandbox ? t.simulatedRecordsTitle : t.recordsTitle), h('p.hint', t.recordsPublicHint), records(view.records, status.network),
       view.draw && h('p.hint', t.drawBlock(view.draw.height))),
-    view.stage !== 'finished' && shareBox(t.publicLinkLabel, fullLink(`#/o/${id}`), t.publicMessage(title, fullLink(`#/o/${id}`))),
+    view.stage !== 'finished' && (sandbox ? h('p.hint', t.sandboxLinks)
+      : shareBox(t.publicLinkLabel, fullLink(`#/o/${id}`), t.publicMessage(title, fullLink(`#/o/${id}`)))),
   );
 }

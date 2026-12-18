@@ -6,6 +6,14 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newSimulation, pack, unpack } from './carried.js';
 import { MAX_FILE_BYTES, UserError } from './contests.js';
+import { contestIdFor, parseMemo, sha256, utf8 } from '../../../packages/core/src/index.js';
+import { EXAMPLE, WORKS } from './samples.js';
+
+const PRACTICE = {
+  en: { title: 'Live testnet practice', criteria: [{ name: 'Solution idea', weight: 2 }, { name: 'Proof', weight: 3 }], groups: ['Astana', 'Almaty', 'Shymkent', 'Other'] },
+  ru: { title: 'Учебная олимпиада в testnet', criteria: [{ name: 'Идея решения', weight: 2 }, { name: 'Доказательство', weight: 3 }], groups: ['Астана', 'Алматы', 'Шымкент', 'Другой'] },
+  kk: { title: 'Testnet оқу олимпиадасы', criteria: [{ name: 'Шешу идеясы', weight: 2 }, { name: 'Дәлелдеу', weight: 3 }], groups: ['Астана', 'Алматы', 'Шымкент', 'Басқа'] },
+};
 
 const MAX_STATE_BYTES = 3 * 1024 * 1024;
 
@@ -85,36 +93,82 @@ const bearer = (request) => TOKEN.exec(request.headers.authorization ?? '')?.[1]
  */
 export function createHandler({
   world: mainWorld, example = null, simulation = false, trustProxy = false, createCode = '', submitLimit = 10,
-  createLimit = 20, log = console,
+  createLimit = 20, liveUrl = '', publicPracticeLimit = 0, log = console,
 }) {
   const limitSubmit = limiter(submitLimit, 60 * 60_000);
   const limitCreate = limiter(createLimit, 60 * 60_000);
   const limitApi = limiter(600, 60_000);
+  const limitPractice = limiter(2, 60 * 60_000);
   /** Simulated blocks come at once, so nobody has to wait. */
   const settle = (world) => (simulation ? world.settle() : void world.step());
+
+  async function sampleProof() {
+    const bundle = example?.bundle;
+    if (!bundle) throw new UserError('not-found', 404);
+    for (const work of WORKS) {
+      const author = bundle.authors.find((a) => a.name === work.name);
+      const entry = bundle.entries.find((e) => e.id === author?.entry);
+      if (!entry) continue;
+      for (const text of [work.en, work.ru]) {
+        if (await sha256(utf8(text)) !== entry.fileHash) continue;
+        const { version, fileHash, authorHash, nonce, seal } = entry;
+        return { name: 'sample-solution.txt', text, receipt: { app: 'SealScore', format: 1,
+          network: 'testnet', contestKey: bundle.contestKey, version, fileHash, authorHash, nonce, seal } };
+      }
+    }
+    throw new UserError('not-found', 404);
+  }
 
   const routes = {
     'GET /api/status': async ({ world }) => ({
       network: world.chain.network, tip: await world.chain.tip().catch(() => null), problem: Boolean(world.sealer.problem),
-      needsCode: Boolean(createCode), example: Boolean(example),
+      needsCode: Boolean(createCode), example: Boolean(example), liveUrl: simulation ? liveUrl : '',
+      practiceEnabled: !simulation && publicPracticeLimit > 0,
+      practiceAvailable: !simulation && world.contests.publicPracticeAvailable(publicPracticeLimit),
     }),
     'GET /api/olympiads': ({ world }) => world.contests.list(),
     'GET /api/example': () => {
       if (!example) throw new UserError('not-found', 404);
       return example;
     },
+    'GET /api/example/receipt': () => sampleProof(),
     'POST /api/olympiads': async ({ world, request, address, token }) => {
       if (!simulation) limitCreate(address);
       const form = await readForm(request, MAX_FILE_BYTES + 128 * 1024);
       if (createCode && form.get('code') !== createCode) throw new UserError('bad-code', 403);
       return { id: await world.contests.create({ token, data: jsonField(form, 'data'), ...await fileOf(form) }) };
     },
-    'GET /api/olympiad': ({ world, query }) => world.contests.view(query.get('id')),
+    'POST /api/practice': async ({ world, request, address, token }) => {
+      if (simulation || publicPracticeLimit <= 0) throw new UserError('not-found', 404);
+      limitPractice(address);
+      const { lang: requested } = await readJson(request);
+      const lang = Object.hasOwn(PRACTICE, requested) ? requested : 'en';
+      const id = await world.contests.create({ token, publicPracticeLimit, data: { ...PRACTICE[lang],
+        task: EXAMPLE[lang], lang, perEntry: 3, judgingHours: 48, closesAt: null, listed: true } });
+      const state = world.contests.practiceOf(token);
+      if (!state.open.publicPractice) throw new UserError('not-now', 409);
+      if (state.stage === 'draft') {
+        if (!state.open.practice) await world.assistants.addJudges(token);
+        await world.contests.start(token);
+      }
+      await settle(world);
+      return { id };
+    },
+    'GET /api/olympiad': ({ world, query }) => world.contests.view(query.get('id'), { publicOnly: true }),
     'GET /api/olympiad/task': ({ world, query }) => world.contests.taskFile(query.get('id')),
     'GET /api/olympiad/results': ({ world, query }) => world.contests.published(query.get('id')),
     'POST /api/olympiad/find': async ({ world, request }) => {
       const { id, seal } = await readJson(request);
-      return world.contests.find(id, seal);
+      const found = await world.contests.find(id, seal);
+      if (found.records.length) return { ...found, network: world.chain.network, source: simulation ? 'simulation' : 'chain' };
+      if (example?.bundle && id === await contestIdFor(example.bundle.contestKey)) {
+        const entries = example.records.map((record) => ({ record, ...parseMemo(record.memo) }))
+          .filter((r) => r.type === 'ENTRY' && r.contest === id);
+        const mine = entries.find((r) => r.seal === seal);
+        return { records: mine ? entries.filter((r) => r.entry === mine.entry).map((r) => r.record) : [],
+          network: 'testnet', source: 'published-testnet' };
+      }
+      return { records: [], network: world.chain.network, source: simulation ? 'simulation' : 'chain' };
     },
 
     // The organiser. Their token never leaves their browser except in this header.
@@ -210,6 +264,10 @@ export function createHandler({
     if (typeof state === 'string' && state.length > MAX_STATE_BYTES) throw new UserError('full', 413);
     const world = state ? unpack(state, log) : newSimulation(log);
     try {
+      if (state && method === 'GET') {
+        await world.step();
+        if (pack(world) !== state) await world.settle();
+      }
       const content = form.get('body');
       const inner = {
         headers: { 'content-type': String(form.get('type')) },
@@ -246,7 +304,7 @@ export function createHandler({
       limitApi(address);
       let result;
       if (simulation && name === 'POST /api/carried') result = await carry(request, address);
-      else if (simulation && !['GET /api/status', 'GET /api/example'].includes(name)) throw new UserError('not-found', 404);
+      else if (simulation && !['GET /api/status', 'GET /api/example', 'GET /api/example/receipt'].includes(name)) throw new UserError('not-found', 404);
       else if (!routes[name]) throw new UserError('not-found', 404);
       else result = await routes[name]({ world: mainWorld, request, address, token: bearer(request), query: searchParams });
       response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })

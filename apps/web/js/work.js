@@ -26,7 +26,7 @@ function scores(view, token, refresh) {
         h('ul.given', c.given.map((g) => h('li', h('strong', String(g.value)), ' ', g.reason))),
         appealed && h('div.appeal', h('p', h('strong', t.yourAppeal), ' ', c.argument),
           h('p', h('strong', t.answerLabel), ' ', c.answer ?? t.waitingAnswer)),
-        !appealed && view.stage === 'appeals' && h('details', h('summary', t.appealOpen),
+        !appealed && view.stage === 'appeals' && (!view.appealUntil || Date.now() < view.appealUntil) && h('details', h('summary', t.appealOpen),
           h('div.stack.tight', field(t.appealLabel, text, t.appealHint), send, error)));
     }));
 }
@@ -43,21 +43,23 @@ export async function work({ param: token, refresh, onLeave }) {
   const sealed = record.status === 'mined';
   const box = !sealed ? now(t.wSendingTitle, t.wSendingText)
     : {
-      open: () => now(t.wSealedTitle, t.wSealedText(record.height)),
+      open: () => now(t.wSealedTitle, sandbox ? t.wSealedSimText(record.height) : t.wSealedText(record.height)),
       closing: () => now(t.wClosedTitle, t.wClosedText),
       judging: () => now(t.wJudgingTitle, t.wJudgingText(view.judgeBy ? when(view.judgeBy) : '')),
       appeals: () => (view.scores?.criteria.some((c) => c.argument !== null && c.answer == null) ? now(t.wAppealSentTitle, t.wAppealSentText)
-        : now(t.wAppealsTitle, t.wAppealsText)),
+        : now(t.wAppealsTitle, view.appealUntil && Date.now() >= view.appealUntil ? t.appealClosedText : t.wAppealsText)),
       sealing: () => now(t.wSealingTitle, t.wSealingText),
       finished: () => now(t.wFinishedTitle, t.wFinishedText, h('a.button', { href: `#/o/${view.contest}` }, t.openResult)),
     }[view.stage]();
 
   return page(
-    h('div.stack.tight', h('p.eyebrow-role', icon('file'), t.workPage), h('h1', pick(view.title))),
+    h('div.page-head.stack.tight', h('p.eyebrow-role', icon('file'), t.workPage), h('h1', pick(view.title))),
     stages(view.stage), box,
+    view.stage === 'appeals' && view.appealUntil && Date.now() < view.appealUntil && h('p.state', icon('time'), t.appealDeadline(when(view.appealUntil))),
     view.scores && scores(view, token, refresh),
     h('section.receipt.stack', h('div.row', h('h2', icon('shield'), t.receiptTitle),
-      h('span.state' + (sealed ? '.good' : ''), icon(sealed ? 'check' : 'time'), sealed ? t.inBlock(record.height) : t.recordStatus[record.status])),
+      h('span.state' + (sealed ? '.good' : ''), icon(sealed ? 'check' : 'time'), sealed
+        ? (sandbox ? t.simulatedBlock(record.height) : t.inBlock(record.height)) : t.recordStatus[record.status])),
     h('p', t.receiptText),
     h('dl.facts', h('dt', t.sealLabel), h('dd.mono', view.receipt.seal), h('dt', t.fileHashLabel), h('dd.mono', view.receipt.fileHash),
       record.txid && h('dt', t.txLabel), record.txid && h('dd.mono', record.txid)),

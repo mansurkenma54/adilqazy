@@ -39,7 +39,7 @@ as_app() { (cd "$HOME_DIR" && runuser -u adilqazy -- env HOME="$HOME_DIR" ADILQA
 
 # Only the code is copied. Secrets and test data of the source folder stay where they are.
 rm -rf /opt/adilqazy.new; mkdir -p /opt/adilqazy.new
-cp -r "$SOURCE"/{apps,packages,tools,deploy,package.json} /opt/adilqazy.new/
+cp -r "$SOURCE"/{apps,packages,tools,deploy,examples,package.json} /opt/adilqazy.new/
 chown -R root:root /opt/adilqazy.new; chmod -R u=rwX,go=rX /opt/adilqazy.new
 
 units=(adilqazy-spend adilqazy-watch adilqazy)

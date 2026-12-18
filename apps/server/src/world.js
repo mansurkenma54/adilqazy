@@ -8,9 +8,9 @@ import { Sealer } from './sealer.js';
 export class World {
   #timer;
   #running = null;
-  constructor({ store, chain, log = console, maxFile }) {
+  constructor({ store, chain, log = console, maxFile, now }) {
     Object.assign(this, { store, chain, log });
-    this.contests = new Contests({ store, chain, maxFile });
+    this.contests = new Contests({ store, chain, maxFile, now });
     this.assistants = new Assistants({ contests: this.contests });
     this.sealer = new Sealer({ store, chain, log });
   }

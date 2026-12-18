@@ -1,0 +1,829 @@
+{
+  "network": "testnet",
+  "bundle": {
+    "contestKey": "BPATFrIDwIq78sgbnuW556iYdybqudcA0EXxCgvGiYNmB9756OyDoswQR_jBevBuYahMQ-znxn10QL00hl7GdmI",
+    "rules": {
+      "title": "Учебная олимпиада по математике",
+      "criteria": [
+        {
+          "name": "Идея решения",
+          "weight": 2
+        },
+        {
+          "name": "Полное доказательство",
+          "weight": 3
+        }
+      ],
+      "groups": [
+        "Астана",
+        "Алматы",
+        "Шымкент",
+        "Абайская область",
+        "Акмолинская область",
+        "Актюбинская область",
+        "Алматинская область",
+        "Атырауская область",
+        "Восточно-Казахстанская область",
+        "Жамбылская область",
+        "Жетысуская область",
+        "Западно-Казахстанская область",
+        "Карагандинская область",
+        "Костанайская область",
+        "Кызылординская область",
+        "Мангистауская область",
+        "Павлодарская область",
+        "Северо-Казахстанская область",
+        "Туркестанская область",
+        "Улытауская область"
+      ],
+      "practice": true,
+      "perEntry": 3,
+      "minBallots": 2,
+      "drawDelay": 2,
+      "jurySize": 8,
+      "judgingHours": 48
+    },
+    "judges": [
+      {
+        "id": "117c6964",
+        "name": "Живой судья",
+        "org": "Команда SealScore",
+        "region": "Алматы",
+        "publicKey": "BDk2RvsrHTN6XQNONw5ABdepAsOCQsHKo5sUsEO9EL73KzHlgv2xsnj9rJ_AfTDqJfJc3wdE9R3sw8sxx9vapAU"
+      },
+      {
+        "id": "25f4950a",
+        "name": "Учебный судья 2",
+        "org": "Учебная школа 2",
+        "region": "",
+        "publicKey": "BFgU-YE_pizROQktvAbHIH7HRD9WkB9lgXMQJhQYTbyyZlj8IGcReKbC9JdzJ3eXFk9W3JCh9kpuZ4doCKKMAyc"
+      },
+      {
+        "id": "a21de4b1",
+        "name": "Учебный судья 3",
+        "org": "Учебная школа 3",
+        "region": "",
+        "publicKey": "BOJal_F_wEUENwHidCfnTjU_vTxhDHsI5s5YiCqBzfbA1DzgIxQ1jzUzxOf76sZc8gCEnLplgfe8OJU9QocrXf4"
+      },
+      {
+        "id": "ba50df7a",
+        "name": "Учебный судья 4",
+        "org": "Учебная школа 4",
+        "region": "",
+        "publicKey": "BMAHJ4xV2GPqUN3lt1A8zyvEPWZSzuId55ASsSHUdh-_Q6Z9uNBNNo2PRnw2zpICn5DmdY4OXmJh6ruvBCVEpyQ"
+      },
+      {
+        "id": "e96d14e2",
+        "name": "Учебный судья 5",
+        "org": "Учебная школа 5",
+        "region": "",
+        "publicKey": "BPt38vZXBPJmnuvW9CkjHcohOUuLQqUmaeJtsCsRDmWTGpaAp23x8Hmam7CNQ7hHjCTBLCekuR6prsil1sXXDNM"
+      },
+      {
+        "id": "a6aa567c",
+        "name": "Учебный судья 6",
+        "org": "Учебная школа 6",
+        "region": "",
+        "publicKey": "BLUE6Nu-1oJGPp0eRLHhpmDIpsd7VX3RHAUja9RZWD_hbzrWRL8pdXPMOtWb6Y74-DqsT2BRfncAW9-PSZOizos"
+      },
+      {
+        "id": "2f70c5de",
+        "name": "Учебный судья 7",
+        "org": "Учебная школа 7",
+        "region": "",
+        "publicKey": "BHic2nByRmR45ilUCaBDWiSsBW1iEX7fTcQ1BxV2Js-3kVB5U3KLTSXqVxkYox21DzlZIS9ufoT5zpkV_KIdKYg"
+      },
+      {
+        "id": "c2c68d49",
+        "name": "Учебный судья 8",
+        "org": "Учебная школа 8",
+        "region": "",
+        "publicKey": "BMVAl_aPYwyUqPV9dvMFvcx4-BbpmA3fG532CERIqu6HKv6kVdRI8DtufPVmu-aAyE3z_HKNTYKIYp-FV7-fwiY"
+      }
+    ],
+    "secret": "20d508de814f79284dd7323938fcd8e448cccbf798d44ed50a7d42a32d8b3c5b",
+    "secretNonce": "253a32ae3285b63affa03ca2622831a11da988e8b990c2a0245cc03512e0b66d",
+    "task": {
+      "text": {
+        "text": "Докажите, что среди любых пяти целых чисел найдутся три, сумма которых делится на 3.",
+        "file": null
+      },
+      "hash": "1dc1c270beeb76b2b2bbfe6c1c8bf209f4194f93b249b7ebde0aa34f7f03d2c2",
+      "nonce": "35292c4e1ba43f54a6f9db0550ad9565caf1b4c347081a4cf181069fd7f4412b"
+    },
+    "entries": [
+      {
+        "id": "32b951c8",
+        "version": 1,
+        "fileHash": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+        "authorHash": "e679129700a9cf721edb7ba8a1c419de815ea9e49bcc812ed7da3a7260620038",
+        "nonce": "890317b30361c888c1b74d48889f60f131cf8a790cbb0ac9400492519c6f743a",
+        "seal": "9765dcdfaac7bf8eb68b2d11b35f1ac4f31bb43ee96812312e00057aef012fe5"
+      },
+      {
+        "id": "387727fc",
+        "version": 1,
+        "fileHash": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+        "authorHash": "526024d4b46083d8511d60ce7c288e47f02c16eafcaa55050a0d5f4126ec082d",
+        "nonce": "127f287b2d98cae895cef7d1c0d20a9e21101647c2b9adac7f075d2d01805947",
+        "seal": "230ce63b9d3dc690f0fe2ce7df48a8f5508cfc27efd6ae990cd3b803b1a3802b"
+      },
+      {
+        "id": "3e5b51e7",
+        "version": 1,
+        "fileHash": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+        "authorHash": "1c315461482185bbb5bf4fa391d44df79ccc101a399605641eb3050afacf8647",
+        "nonce": "34aefd73b128855da85130b4e8bbdd2ef5652f2d16ae5bed733226d018bb4a7f",
+        "seal": "69c92d800c3aeb4158bd65b2f6a94c2e1fba57e9a5984c0673e18dd86e0e54be"
+      },
+      {
+        "id": "6577f372",
+        "version": 1,
+        "fileHash": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+        "authorHash": "51f4cc141043fe15e55c4f10c0babb03a1777220f66d586717c66e866759dfbf",
+        "nonce": "c74de7ee76cc844f90cc001f3b3121ad67e78798117c97866b68538691dffe2d",
+        "seal": "725bf7ab0e89151a5ef807d40847e392c1407e2c3ac0bf39862b19d1d3b54b1f"
+      },
+      {
+        "id": "a2cf8f30",
+        "version": 1,
+        "fileHash": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+        "authorHash": "ace4347c28c1ea642cd5c69dcaecf173a0d9eecd816fd22e0c3e8e062acaf6a3",
+        "nonce": "94537b4780c620fb1a5c61c8b2b219d39e7cb7dd6a36b0998b990dea9627bebf",
+        "seal": "44d0c9bf031c28d41169c6ea943165d9b2270c32bd92e6f018dee3176d1327c6"
+      },
+      {
+        "id": "ad0e3fcb",
+        "version": 1,
+        "fileHash": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+        "authorHash": "2e1feb8d14530db013ff61d33319af0941e8d1becba9bb28b102ecc50405f67b",
+        "nonce": "e947e43a5f06383b235272454128d38d738d7e8cacb22e7a89cba03e5fcd30f0",
+        "seal": "bfab4c06263bd4d5a01b80154a04eef4d32405e201eca5d6630a25ec63b16a5c"
+      },
+      {
+        "id": "daa9421d",
+        "version": 1,
+        "fileHash": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+        "authorHash": "b233d4f6ac7eba66278d6bb12b6ed54fee30536d249516f6988b9e7de843347d",
+        "nonce": "71fa0ab03b95477ee474294a9baf9752cec7ff5ee3dd7fe661051ffa4d44ec38",
+        "seal": "ce27fb97caf50032d786aefe72d07c8c0359916145fdd3d08a9c5dc972a23ddf"
+      }
+    ],
+    "authors": [
+      {
+        "entry": "32b951c8",
+        "name": "Тестовый участник",
+        "region": "Астана",
+        "nonce": "8c1643fdf77359aa8c2c441bbc557207bffe44f7909b042c8e05becc639e8afc"
+      },
+      {
+        "entry": "387727fc",
+        "name": "Team Sunqar",
+        "region": "Актюбинская область",
+        "nonce": "a077bba49ae8898bd16ab83c196b3312c125c760afe9fb40447841ba658948ea"
+      },
+      {
+        "entry": "3e5b51e7",
+        "name": "Team Barys",
+        "region": "Шымкент",
+        "nonce": "7bc1c4f11ec9c7eadd090aa33cf18947e396249d49befae210ff4b34dd8d7e67"
+      },
+      {
+        "entry": "6577f372",
+        "name": "Team Kyran",
+        "region": "Абайская область",
+        "nonce": "6f23997482c5da3fe287d7f764332410c8e44b311b6ca5b56e3c644487a53054"
+      },
+      {
+        "entry": "a2cf8f30",
+        "name": "Team Tulpar",
+        "region": "Астана",
+        "nonce": "067ca810432976f84bc8f69ed11a6ee7ba689c79c6f619e00db173ee07060ed0"
+      },
+      {
+        "entry": "ad0e3fcb",
+        "name": "Team Arlan",
+        "region": "Акмолинская область",
+        "nonce": "128bfe6331d4d4778380905c3d78086683dcc47b2df817807b22f230936c67f5"
+      },
+      {
+        "entry": "daa9421d",
+        "name": "Team Samruk",
+        "region": "Алматы",
+        "nonce": "ad748ed17e01d30cc0852aaf49b56d8bf1c321c6eb32caf49145b92d204f04a3"
+      }
+    ],
+    "draw": {
+      "height": 4756894,
+      "blockHash": "000010263df2e6096dc90abaac8fb08152595d16a2096f9a7041e03f8ec442b7",
+      "jury": [
+        "117c6964",
+        "a6aa567c",
+        "a21de4b1",
+        "ba50df7a",
+        "2f70c5de",
+        "25f4950a",
+        "c2c68d49",
+        "e96d14e2"
+      ],
+      "reserves": [],
+      "assignments": {
+        "387727fc": [
+          "ba50df7a",
+          "c2c68d49",
+          "e96d14e2"
+        ],
+        "6577f372": [
+          "117c6964",
+          "25f4950a",
+          "2f70c5de"
+        ],
+        "3e5b51e7": [
+          "a21de4b1",
+          "a6aa567c",
+          "e96d14e2"
+        ],
+        "32b951c8": [
+          "117c6964",
+          "25f4950a",
+          "ba50df7a"
+        ],
+        "a2cf8f30": [
+          "2f70c5de",
+          "a21de4b1",
+          "a6aa567c"
+        ],
+        "ad0e3fcb": [
+          "a21de4b1",
+          "c2c68d49",
+          "e96d14e2"
+        ],
+        "daa9421d": [
+          "25f4950a",
+          "2f70c5de",
+          "a6aa567c"
+        ]
+      }
+    },
+    "ballots": [
+      {
+        "judge": "25f4950a",
+        "scores": [
+          {
+            "code": "A69B",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+            "values": [
+              1,
+              1
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "DTZB",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+            "values": [
+              5,
+              5
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "YEZZ",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              5,
+              5
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "3e108fce392bfc389354e64368d818d316b7f826ef89d2eedd107ef1d9e49fc6"
+      },
+      {
+        "judge": "a21de4b1",
+        "scores": [
+          {
+            "code": "25SK",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+            "values": [
+              3,
+              2
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "9HA7",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              2,
+              1
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "D85A",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+            "values": [
+              7,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "a29e90082eb9224eeb75792c9abac2ae8c423feccf8423ae6753ca7edb682ea3"
+      },
+      {
+        "judge": "ba50df7a",
+        "scores": [
+          {
+            "code": "M9Q5",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              3,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "UVUN",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              3,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "a4763b12798d825df9d268a0d649434d3c5c1b588a4bdd71d5cb70ed2294da25"
+      },
+      {
+        "judge": "e96d14e2",
+        "scores": [
+          {
+            "code": "BUYV",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+            "values": [
+              5,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "SJUV",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              5,
+              5
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "U76U",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              4,
+              2
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "1029ba05d40735c8f48abc6bdb19b3105de094c682667e34658a12bc46f5d4fe"
+      },
+      {
+        "judge": "a6aa567c",
+        "scores": [
+          {
+            "code": "PPXM",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+            "values": [
+              7,
+              7
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "R9RJ",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+            "values": [
+              6,
+              4
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "VUBT",
+            "file": "afbe6022c1214bb49db005a901dbede363efc663c2b436dae84bc68db4ba61f2",
+            "values": [
+              4,
+              2
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "02bad480fdac3aa167b8956c496d6a334d71c79d46316926f686b0659b8654b5"
+      },
+      {
+        "judge": "2f70c5de",
+        "scores": [
+          {
+            "code": "GFBH",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+            "values": [
+              3,
+              1
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "HTJZ",
+            "file": "435cca0bac9cc835a9aee9523b28f310bdc960cd16d555803e90be0a5b2fb5bc",
+            "values": [
+              5,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "RV7C",
+            "file": "d82324fe971d677296bbcacadb0400e644592d8026c0c355b0be382fd7b39079",
+            "values": [
+              4,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "faae2c917abfc8a72cc880e1af77d15b7931280410a8096dafc158514545cbb0"
+      },
+      {
+        "judge": "c2c68d49",
+        "scores": [
+          {
+            "code": "253X",
+            "file": "c159cfdda62b7debaef5b185130b5487bbbdff9698bc60991d1b54d269f752b7",
+            "values": [
+              3,
+              3
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          },
+          {
+            "code": "JPPB",
+            "file": "121b3ca87b14f21e1a9c0d38798b94378635f7e3f5e48da8fe7d60dfcc80ab13",
+            "values": [
+              5,
+              6
+            ],
+            "reasons": [
+              "Учебный балл, поставила программа",
+              "Учебный балл, поставила программа"
+            ]
+          }
+        ],
+        "nonce": "ffc91b8609a5f248de86f0ccedb4d81c25ffc81bd14d77ac0fea9e5053da5d32"
+      },
+      {
+        "judge": "117c6964",
+        "scores": [
+          {
+            "code": "GERN",
+            "file": "4973118e3c013f4779aa9d0a7a2fc75655bdc3fd82aa007cec2adb6261c030fb",
+            "values": [
+              6,
+              5
+            ],
+            "reasons": [
+              "Идея с остатками по модулю 3 найдена верно.",
+              "Разобраны оба случая, но второй объяснён кратко."
+            ]
+          },
+          {
+            "code": "NXDK",
+            "file": "2ef02fc95c6072a299c800f54b5523266867296ed645cdd0d4bac1cde2254212",
+            "values": [
+              5,
+              4
+            ],
+            "reasons": [
+              "Идея с остатками по модулю 3 найдена верно.",
+              "Разобраны оба случая, но второй объяснён кратко."
+            ]
+          }
+        ],
+        "nonce": "e0b9bb4bc3f4bff9d04545b9593225f9e3856a6c11ed3f15d99bf58cc846f1de"
+      }
+    ],
+    "unopened": [],
+    "unanswered": [],
+    "corrections": [
+      {
+        "entry": "32b951c8",
+        "criterion": 0,
+        "judge": "e96d14e2",
+        "before": 5,
+        "score": 6,
+        "argument": "Во втором случае доказано, что три числа с одинаковым остатком всегда найдутся: остатков не больше двух, а чисел пять.",
+        "reason": "Учебный ответ, дала программа",
+        "nonce": "bb7b36604c80133238b16d49172c5aad1ba4730b1121e6478c8f0094d1c6d993"
+      }
+    ],
+    "result": [
+      {
+        "entry": "a2cf8f30",
+        "criteria": [
+          {
+            "before": 7,
+            "final": 7,
+            "outliers": [
+              "2f70c5de"
+            ]
+          },
+          {
+            "before": 6,
+            "final": 6,
+            "outliers": []
+          }
+        ],
+        "total": 91.43,
+        "place": 1
+      },
+      {
+        "entry": "387727fc",
+        "criteria": [
+          {
+            "before": 5,
+            "final": 5,
+            "outliers": [
+              "ba50df7a"
+            ]
+          },
+          {
+            "before": 6,
+            "final": 6,
+            "outliers": []
+          }
+        ],
+        "total": 80,
+        "place": 2
+      },
+      {
+        "entry": "32b951c8",
+        "criteria": [
+          {
+            "before": 5,
+            "final": 6,
+            "outliers": [
+              "ba50df7a"
+            ]
+          },
+          {
+            "before": 4,
+            "final": 4,
+            "outliers": []
+          }
+        ],
+        "total": 68.57,
+        "place": 3
+      },
+      {
+        "entry": "daa9421d",
+        "criteria": [
+          {
+            "before": 5,
+            "final": 5,
+            "outliers": []
+          },
+          {
+            "before": 4,
+            "final": 4,
+            "outliers": []
+          }
+        ],
+        "total": 62.86,
+        "place": 4
+      },
+      {
+        "entry": "ad0e3fcb",
+        "criteria": [
+          {
+            "before": 3,
+            "final": 3,
+            "outliers": [
+              "e96d14e2"
+            ]
+          },
+          {
+            "before": 3,
+            "final": 3,
+            "outliers": []
+          }
+        ],
+        "total": 42.86,
+        "place": 5
+      },
+      {
+        "entry": "3e5b51e7",
+        "criteria": [
+          {
+            "before": 4,
+            "final": 4,
+            "outliers": [
+              "a21de4b1"
+            ]
+          },
+          {
+            "before": 2,
+            "final": 2,
+            "outliers": []
+          }
+        ],
+        "total": 40,
+        "place": 6
+      },
+      {
+        "entry": "6577f372",
+        "criteria": [
+          {
+            "before": 3,
+            "final": 3,
+            "outliers": [
+              "25f4950a",
+              "2f70c5de",
+              "117c6964"
+            ]
+          },
+          {
+            "before": 1,
+            "final": 1,
+            "outliers": [
+              "117c6964"
+            ]
+          }
+        ],
+        "total": 25.71,
+        "place": 7
+      }
+    ]
+  },
+  "records": [
+    {
+      "memo": "ADIL1 TASK e7b5253b78e7abcb af59747aa3b690cf4b06106023be186be16d87f93ee483d1b5c4d99b9ace9b14 HJUzBm6CowhQ7FmC2LpPSOTeCvdvTKTHICxG3rPag_y1Ea1iDsjp-2PMtmAOD3T1BaVgdEC1ra4YkfBGm_Hf5A",
+      "txid": "a1800a554893e1d46d5e74e9b01222a46cb0d7a2599503e618a2927e643115aa",
+      "height": 4756885
+    },
+    {
+      "memo": "ADIL1 RULES e7b5253b78e7abcb dea2608a0503373d45690fe5a27f76dcd661bf2c817e135aaf3a670a4601c406 jkBcQRDQC4ym2qUjq0IK1kynn_wQyTmtyhnsllMp3s0ScBnxxdURBG5_JT5t9aeva3oHKnjSev6c1Nu4zmIkHw",
+      "txid": "a1800a554893e1d46d5e74e9b01222a46cb0d7a2599503e618a2927e643115aa",
+      "height": 4756885
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb daa9421d 1 ce27fb97caf50032d786aefe72d07c8c0359916145fdd3d08a9c5dc972a23ddf YLmUwYxj50idmDm1x0uWYNkl-kaPbSOKJUywms8uS4zPgvQRds4KcQ7ntHjyWBKLQn44G2HNS_xrDwJpvIzqbw",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 6577f372 1 725bf7ab0e89151a5ef807d40847e392c1407e2c3ac0bf39862b19d1d3b54b1f unL_VYqm6kgswk72nzys_EeH1KSw6gt1ljiOXxnXqhz_eUxZLAhdTV2FSvK7DkaJJP6O26QtgkQVH-HPyxggbA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb a2cf8f30 1 44d0c9bf031c28d41169c6ea943165d9b2270c32bd92e6f018dee3176d1327c6 tgjjNEI7pjiJ3zUD4HXuJ_CW8FbJRpw1xFBR3-j7ZAYZK9u-fof9pgtTKDczUV3MSyA7SKSV2HHjC8Sglypi0w",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb ad0e3fcb 1 bfab4c06263bd4d5a01b80154a04eef4d32405e201eca5d6630a25ec63b16a5c UOdp3bggJd2ay0z5ecTbdFaIW-SxEndr941tXrE66lR6sRs6vI-ieEUxH7WQnqxHeT_z6RYk2_RqqiSCEZpsBw",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 3e5b51e7 1 69c92d800c3aeb4158bd65b2f6a94c2e1fba57e9a5984c0673e18dd86e0e54be 9Rfl8k63mPjh5NJXnpG537lTNVUDNLEy27oiS38kWkylQxi7Xkugnn3-vx9drcdPtRzuMLuIh-JceVh7zO_lFA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 387727fc 1 230ce63b9d3dc690f0fe2ce7df48a8f5508cfc27efd6ae990cd3b803b1a3802b L-7fSbpEeS4uvgh6TyHyG-eyf9XRHBGo7p4Is4tpnr58YNW0Q4Za-yBscU0z4ZvUqc9zi-OE-eXnCPO4ObTInA",
+      "txid": "47f56e859b17baa756be58530310418c7938e89f29a195b42916de0bb83c748a",
+      "height": 4756890
+    },
+    {
+      "memo": "ADIL1 ENTRY e7b5253b78e7abcb 32b951c8 1 9765dcdfaac7bf8eb68b2d11b35f1ac4f31bb43ee96812312e00057aef012fe5 CP3vvYwxauJf41Cbt4wa3WxpuAnLQrKSbb12PZXjjT2BjyelUxx70I2y5PG9oXYOzdgCYkvfeOWdgY9CXV5ZLg",
+      "txid": "51312562089d11b7152ec995ba228893c3546c3761dc3d17078579c27619c375",
+      "height": 4756891
+    },
+    {
+      "memo": "ADIL1 CLOSE e7b5253b78e7abcb 7 50ddb28add9d93ed54a6c7eaa69dbb48d0ecea9bcebd33ac1d147cc191ec2c34 KctAWk_D_U0I0fUH4pxuzcFPVXLmsk3DZrBnXqUsLzM5I-YA7iGgeMXMbi_4glAMS0ioh6vlgkRDI8GYcPwGlg",
+      "txid": "5182285b419df2b9adf7c4d9f232f3b67bc30396f86b7ae9c7bc4ad7c0824887",
+      "height": 4756892
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb c2c68d49 c542d0e8af61b34f9a4531ba2093fbe53bcf1625fd10b8aff76581962773ca65 mxbzrd-bcUdyFvrapeSFNzwna_DeIS1EkKZOuRHor_NXWV8JYCYjmF0V2w67v8K2MxOtfEtzoIfPXhGb1YVjQg",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb e96d14e2 daea7bf4c2118bca47a4a33396e25d22b842578642d4a100bb116ac148e446b6 Pe8umCsaxgD96MbGSzBCuzssZSn3GuMY35qKF6a6BBuOKNEc3N-BTRA5Fg48HAzguktCeEGc9c-7OqwgUELnOw",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 2f70c5de bfef0289690a37c1956d826aca109753ff1c922274593e993db0571c6188d4a1 fWKgu6djKyHeL1kBqNr8SXrWH9LrulNQvxfsZsUBb9ZZjdE0EOt12cfLoDyEc4622IOOq2oRRiDKmAsiYweO9A",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 25f4950a 8e84cdc8550f3957c8573cda0bd97838387cb8d046d6f588ad0c4cea87e5478a IiXTBOj42nG3O6vBPfDY9CTIoDncRcEM5HwLinJw6DGkulCvwz6WhqPbRR0jEYn_DUtjeiE26ofLPnSGpswopg",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb a6aa567c e894dd251a7ad7ef3637effce209c3153744b168c730a4f743a69ddf1ae77ea4 faYdZYykWiWDqTE1SfucjAEPb4iOP0Qba4Gd2klaj5fwW3MIGV2e3zj9UuaDWVnSTO912MV2R6aq_y-QXiVIyQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb ba50df7a bec6639c74f44995a405e9dc973c70cde4e502330e2cfa04156a1f1521a2515d ABe9D09XtBeix0hEwZc2fzA4mZCLfvOQjEKFATGMDAhcF5XQKKHGls7B3jskEVunRjoSrzlBZ1sHTozWH2ZLsQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb a21de4b1 2277534e2945d0a16ab30dea4c05d8eb4d73e986abc791565dcd99c2dfadade5 T3Z--n9Mo46buJyNJ-nP3awc75qi1gs_NdL5p8yltx711y3vdfX05fsfq7Y2ge8SK_q_XsL3-rSMPNpW-26UfQ",
+      "txid": "e68ae3cfbe0fa0e674cb91f540e49a00984cfa1d0467ef23b1137d6f4e1a65d2",
+      "height": 4756900
+    },
+    {
+      "memo": "ADIL1 BALLOT e7b5253b78e7abcb 117c6964 deb9a942378e8fbc65164afced935be0ffc9f35875af710076c9ad5ddb6a8dfd 9mo6BIXw4DUtADI7y170CHC0pC9BkRG848KSwlzQM_yoY83zweHj1IfsGuatM9dtrQAQ0DQpwxciBJboxb-c7g",
+      "txid": "de67a83edbaed26480c8d845606285012d544f5ed28e7e8e1fd5ffdd3a542d37",
+      "height": 4756901
+    },
+    {
+      "memo": "ADIL1 FIX e7b5253b78e7abcb e96d14e2 551e1b1933125e96e62e3fc0604d888bc8a808d1e5473afb688d354e67e4f32d 4jh47OH8s9zY2gjlCZ0_-ZLrInbkVGXIO8FY0vNqsi7WJuZq_qsHQyboI0-GQ-w6Pz5FJZIMfT-OGd613K9ykw",
+      "txid": "453202ad05291736624921236d6b0440b821dd78a3d145b82132cd1861d89b47",
+      "height": 4756903
+    },
+    {
+      "memo": "ADIL1 RESULT e7b5253b78e7abcb 70186a4dd22e042b772264f831211fc13552fd0c6d95cfefd6380bc4a5c06099 BpCdzOazmMnDkuwRKfyf_ejuC1MPtkkDjNXEdhF4-26LtDwX326bX_c04JW2du8UI92Dg6hYZ6QLkcE8ZGtp6w",
+      "txid": "c8bc619dea4d57708e941b17537be23a3d26116006fa7e80ad54aa831b15dffa",
+      "height": 4756906
+    }
+  ],
+  "viewing": {
+    "key": "uviewtest10zsks3pyw2jvgtjrg2z9r26d9z7q3gk0cza6edf2lhqqj63qvcc3vv7f3p69uam72ymvrll9y2fclr3xj85gvh9t4fwdhg7lz8sxfqtn6dugv52n2wrwha83j6ex55p5qqan2n0lew5ykaw05uenmp7hp9g9fg0e5hj9rt49p37s0smrwwlvz6swuh2pjsrtqs033gdsc0mgeafsccj5hfvyzzurl02u8s667xmxdnlln9937nzn0uhc8wlh4tfvpzr4270h06n5xwrtuam7qmuxptfwfwmjqwv2pmw38lemjqv457kece373xtez5chkvm6tgyx0pguy3k423wl4ysymxhllqzt0a307nnq0jks48rp47x0dvc3ynq3gptv04m5zuv640lvj36x4uncatcvw8vmaf57u03r9nryjejh278340nkk3ankhke9pmywkvsx46gf0857qndjt0elvwaukwq7l405trpynjvxs3q7qqufu3w9r7v",
+    "birthday": 4756778
+  },
+  "blockHash": "000010263df2e6096dc90abaac8fb08152595d16a2096f9a7041e03f8ec442b7"
+}

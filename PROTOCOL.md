@@ -28,11 +28,13 @@ ADIL1 <TYPE> <contest id> <fields...> <signature of everything before it>
 | `ENTRY` | work id, `1`, seal | contest | `seal("entry", …, {fileHash, authorHash, version})`, where `authorHash = seal("author", …, {name, region})` |
 | `CLOSE` | count, hash | contest | `fingerprint("list", [{id, version, seal}])` sorted by id |
 | `BALLOT` | judge id, seal | that judge | `seal("ballot", …, {judge, scores: [{code, file, values, reasons}]})` |
+| `APPEALS` | hash | contest | `fingerprint("appeals", ballots)` with opened ballots sorted by judge id |
 | `FIX` | judge id, seal | that judge | `seal("fix", …, {code, file, argument, criterion, before, score, reason})` |
 | `RESULT` | hash | contest | `fingerprint("result", places)` |
 
 `file` is the SHA-256 of the file the judge was shown. It must equal the `fileHash` of the work. A judge learns
 nothing new from it: they already have the file.
+The browser retains the hash of the response it displays or offers for download and signs that hash.
 
 A contest writes to one Zcash address that no other contest uses. A verifier ignores records with
 another contest id or a wrong signature, because anybody may send memos to a published address.
@@ -42,6 +44,13 @@ another contest id or a wrong signature, because anybody may send memos to a pub
 `RULES` and `TASK` are in an earlier block than the first `ENTRY`. No `ENTRY` is later than `CLOSE`. The draw uses
 the block at `height(CLOSE) + drawDelay`. Every `BALLOT` is in a later block than that one, every `FIX` in a later block
 than the last `BALLOT`, and `RESULT` in a later block than all of them. Records in one block have no order.
+
+For newly created contests, `closesAt` (UTC Unix epoch milliseconds, or null for manual closing) and `appealSeconds`
+are also committed in `RULES`. A contest with a fixed deadline cannot close until that time. The verifier checks
+the timestamp of the `CLOSE` block against it. After scores are opened, `APPEALS` commits to the entire opened
+ballot set in a later block. All `FIX` records and `RESULT` must follow it. The independent verifier also checks
+that the timestamp of the result block is at least `appealSeconds` after the appeal block. Older contests without
+these fields use the original seven-record protocol and remain verifiable.
 
 A work is sealed once. Two `ENTRY` records with the same work id and different seals make the contest invalid, and the
 receipt of that work fails.
@@ -54,6 +63,8 @@ and `practice`: `true` means program judges and sample works took part, and the 
 A registry of up to 12 judges works whole; in a larger one `jurySize` is two thirds, so nobody knows the jury in advance. They are invalid unless weights are whole numbers from 1, `drawDelay` is at least 1,
 `perEntry <= jurySize <= number of judges`, `minBallots` is more than half of `perEntry`, and every judge has their own
 id and key. Each judge's key pair is made in the judge's browser; only the public key is in `RULES`.
+For new contests, the appeal window is at least 24 hours (60 seconds for marked practice contests). It begins
+after the `APPEALS` record is mined and sufficiently confirmed. Requests received after the window are rejected.
 
 ## The draw
 
@@ -92,7 +103,7 @@ A verifier reads the records with that key and makes nine checks: rules, task, o
 scores, corrections, result. They are in [verify.js](packages/core/src/verify.js). Every published field that a check
 covers is recomputed and compared, including the jury, the reserves and the draw block.
 
-The answer is only as good as the source of the records and of the block hash. Take them from your own node or wallet, as
+The answer is only as good as the source of the records, the block hash and block timestamps. Take them from your own node or wallet, as
 `deploy/check.sh` does. A page that gets them from the organiser shows only that the organiser's data is consistent.
 
 ## Test vectors

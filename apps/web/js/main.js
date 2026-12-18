@@ -21,12 +21,16 @@ let visit = 0;
 let leave = () => {};
 
 function header(name) {
-  const link = (to, text) => h('a', { href: `#/${to}`, 'aria-current': name === to ? 'page' : undefined }, text);
+  const current = (to) => name === to || (to === '' && ['o', 'example'].includes(name))
+    || (to === 'me' && ['manage', 'work', 'judge', 'invite'].includes(name));
+  const link = (to, text, symbol) => h('a', { href: `#/${to}`, 'aria-current': current(to) ? 'page' : undefined }, icon(symbol), text);
   const count = places.all().length;
   const network = h('span.network', { role: 'status' }, t.connecting);
   const nav = h('nav', { id: 'navigation', 'aria-label': t.menu },
-    link('', t.navOlympiads), link('check', t.navCheck),
-    h('a', { href: '#/me', 'aria-current': name === 'me' ? 'page' : undefined }, t.navMine, count > 0 && h('span.count', String(count))));
+    link('', t.navOlympiads, 'globe'), link('check', t.navCheck, 'shield'),
+    h('a', { href: '#/me', 'aria-current': current('me') ? 'page' : undefined }, icon('people'), t.navMine,
+      count > 0 && h('span.count', String(count))),
+    h('a.mobile-create', { href: '#/new', 'aria-current': current('new') ? 'page' : undefined }, icon('plus'), t.navCreate));
   const menu = h('button.menu', { type: 'button', 'aria-label': t.menu, 'aria-controls': nav.id, 'aria-expanded': 'false' }, icon('menu'));
   const toggle = (open) => {
     menu.setAttribute('aria-expanded', String(open));
@@ -40,16 +44,19 @@ function header(name) {
   document.getElementById('top').replaceChildren(h('div.wrap.bar',
     h('a.brand', { href: '#/' }, h('img', { src: '/icon.svg', width: 32, height: 32, alt: '' }), 'SealScore'),
     nav, network, language, menu,
-    h('a.button.small.create', { href: '#/new' }, icon('plus'), t.navCreate)));
+    h('a.button.sun.create', { href: '#/new' }, icon('plus'), t.navCreate)));
   getStatus().then((s) => {
+    if (!network.isConnected) return;
     network.classList.toggle('sandbox', s.network === 'simulation');
     network.classList.toggle('down', s.network !== 'simulation' && (!s.tip || s.problem));
     const label = s.network === 'simulation' ? t.sandbox : s.tip && !s.problem ? t.testnet(s.tip) : t.zcashDown;
-    network.replaceChildren(h('span.pulse'), h('span.network-label', label));
+    network.replaceChildren(h('span.pulse'), h('span.network-label', label),
+      s.network === 'testnet' && h('span.network-short', 'Testnet'));
     network.title = s.network === 'simulation' ? t.sandboxHint : label;
     // Without Zcash every page says so once, under the header, instead of in every sentence.
-    if (s.network === 'simulation') document.getElementById('top').append(h('p.sandbox-strip', h('span.wrap', icon('alert'), t.sandboxStrip)));
-  }, () => network.replaceChildren(t.serverDown));
+    if (s.network === 'simulation') document.getElementById('top').append(h('p.sandbox-strip', h('span.wrap', icon('alert'), t.sandboxStrip,
+      s.liveUrl && h('a', { href: s.liveUrl, target: '_blank', rel: 'noopener noreferrer' }, t.openLiveTestnet))));
+  }, () => { if (network.isConnected) network.replaceChildren(t.serverDown); });
   document.getElementById('foot').replaceChildren(h('div.wrap.foot-row',
     h('p', h('strong', 'SealScore'), ' ', t.foot),
     h('p', h('a', { href: 'https://github.com/mansurkenma54/adilqazy', rel: 'noopener' }, t.source))));

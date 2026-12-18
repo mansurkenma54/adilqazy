@@ -7,7 +7,7 @@
 
 import {
   assertRules, assertScores, computeResult, contestIdFor, correctionData, createMemo, createSigner,
-  drawAppealJudge, drawCodes, drawJury, fingerprint, isSignedBy, listHash, MAX_SCORE, parseMemo, randomHex, rulesHash,
+  drawAppealJudge, drawCodes, drawJury, fingerprint, isSignedBy, listHash, MAX_SCORE, openedBallotsHash, parseMemo, randomHex, rulesHash,
   seal, sha256, shortGroups, taskHash,
 } from '../../../packages/core/src/index.js';
 import { tokenHash } from './store.js';
@@ -20,7 +20,7 @@ const APPEAL_HOURS = 48;
 const HOUR = 60 * 60_000;
 const HEX32 = /^[0-9a-f]{64}$/;
 const SCORED = ['appeals', 'sealing', 'finished'];
-const PUBLIC_RECORDS = ['RULES', 'TASK', 'CLOSE', 'RESULT']; // the others would show how many works there are
+const PUBLIC_RECORDS = ['RULES', 'TASK', 'CLOSE', 'APPEALS', 'RESULT']; // the others would show how many works there are
 
 export class UserError extends Error {
   constructor(code, status = 400) {
@@ -37,10 +37,11 @@ function line(value, max, code) {
 }
 const whole = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const extensionOf = (name) => /\.([a-z0-9]{1,8})$/i.exec(name ?? '')?.[1].toLowerCase() ?? 'bin';
+const submissionDeadline = (open) => open.rules && Object.hasOwn(open.rules, 'closesAt') ? open.rules.closesAt : open.closesAt;
 
 export class Contests {
-  constructor({ store, chain, maxFile = MAX_FILE_BYTES }) {
-    Object.assign(this, { store, chain, maxFile });
+  constructor({ store, chain, maxFile = MAX_FILE_BYTES, now = Date.now }) {
+    Object.assign(this, { store, chain, maxFile, now });
   }
 
   // --- Storage helpers --------------------------------------------------------
@@ -107,10 +108,15 @@ export class Contests {
     return !this.store.get("SELECT 1 FROM records WHERE contest_id = ? AND status <> 'mined' LIMIT 1", contestId);
   }
 
+  publicPracticeAvailable(limit) {
+    return limit > this.store.get("SELECT count(*) AS n FROM contests WHERE json_extract(public_data, '$.publicPractice') = 1").n
+      && Boolean(this.chain.freeMailbox(this.store.all('SELECT mailbox FROM contests').map((row) => row.mailbox)));
+  }
+
   // --- The organiser ----------------------------------------------------------
 
   /** Starts a draft. It costs nothing and is not on Zcash yet. */
-  async create({ token, data, file, fileName }) {
+  async create({ token, data, file, fileName, publicPracticeLimit = 0 }) {
     need(HEX32.test(token ?? ''), 'bad-token', 401);
     need(data && typeof data === 'object', 'bad-request');
     const title = line(data.title, 120, 'no-title');
@@ -125,7 +131,7 @@ export class Contests {
     need(Array.isArray(data.groups) && whole(data.groups.length, 1, 100), 'no-groups');
     const groups = data.groups.map((group) => line(group, 80, 'no-groups'));
     need(new Set(groups).size === groups.length, 'no-groups');
-    need(data.closesAt === null || (Number.isSafeInteger(data.closesAt) && data.closesAt > Date.now()), 'bad-deadline');
+    need(data.closesAt === null || (Number.isSafeInteger(data.closesAt) && data.closesAt > this.now()), 'bad-deadline');
     need(!file || file.length <= this.maxFile, 'file-too-big', 413);
 
     const known = this.store.get("SELECT contest_id FROM access WHERE token_hash = ? AND role = 'organiser'", tokenHash(token));
@@ -136,6 +142,7 @@ export class Contests {
     const open = {
       v: 2, title, criteria, perEntry: data.perEntry, judgingHours: data.judgingHours, groups, closesAt: data.closesAt,
       listed: data.listed !== false, lang: ['en', 'ru', 'kk'].includes(data.lang) ? data.lang : 'en', practice: false,
+      ...(publicPracticeLimit > 0 && { publicPractice: true }),
       task: { text, file: hasFile ? await sha256(file) : null }, taskExtension: hasFile ? extensionOf(fileName) : null,
       judges: [], rules: null,
     };
@@ -144,6 +151,7 @@ export class Contests {
       invites: {}, assistants: {}, quality: {}, ballots: {}, appeals: [], corrections: [],
     };
     this.store.transaction(() => {
+      if (publicPracticeLimit > 0) need(this.publicPracticeAvailable(publicPracticeLimit), 'public-practice-full', 409);
       this.store.run('INSERT INTO contests VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         id, 'live', 'draft', host.publicKey, JSON.stringify(open), this.#lock(id, hidden), Date.now(), `draft-${id}`);
       this.#grant(token, id, 'organiser');
@@ -208,7 +216,7 @@ export class Contests {
       const { id, open, hidden } = contest;
       const judges = open.judges.filter((j) => j.publicKey);
       need(judges.length && !shortGroups({ judges, groups: open.groups, perEntry: open.perEntry }).length, 'few-judges', 409);
-      need(!open.closesAt || open.closesAt > Date.now(), 'bad-deadline', 409);
+      need(!open.closesAt || open.closesAt > this.now(), 'bad-deadline', 409);
       const mailbox = this.chain.freeMailbox(this.store.all('SELECT mailbox FROM contests').map((c) => c.mailbox));
       need(mailbox, 'no-mailbox', 503);
       contest.mailbox = mailbox;
@@ -218,7 +226,8 @@ export class Contests {
         perEntry: open.perEntry, minBallots: Math.floor(open.perEntry / 2) + 1, drawDelay: DRAW_DELAY,
         // A small registry works whole. In a large one a third stays in reserve, so nobody knows the jury in advance.
         jurySize: judges.length <= 12 ? judges.length : Math.max(open.perEntry, Math.ceil(judges.length * 2 / 3)),
-        judgingHours: open.judgingHours,
+        judgingHours: open.judgingHours, closesAt: open.closesAt ?? null,
+        appealSeconds: open.practice ? 60 : 86400,
       };
       assertRules(open.rules, judges);
       const rulesValue = await rulesHash(open.rules, judges, await seal('secret', id, hidden.secret, hidden.secretNonce));
@@ -237,6 +246,8 @@ export class Contests {
     return this.#retry(() => {
       const contest = this.#owned(token);
       need(contest.stage === 'open', 'not-open', 409);
+      const deadline = submissionDeadline(contest.open);
+      need(!deadline || this.now() >= deadline, 'submission-deadline', 409);
       need(this.#countEntries(contest.id), 'no-works', 409);
       this.#save(contest, 'closing'); // from here on nothing new is accepted
     });
@@ -246,7 +257,8 @@ export class Contests {
     return this.#retry(() => {
       const contest = this.#owned(token);
       need(contest.stage === 'appeals', 'not-now', 409);
-      need(this.#waitingAppeals(contest.hidden).every((a) => Date.now() > a.at + APPEAL_HOURS * HOUR), 'appeals-waiting', 409);
+      need(!contest.hidden.appealUntil || this.now() >= contest.hidden.appealUntil, 'appeals-open', 409);
+      need(this.#waitingAppeals(contest.hidden).every((a) => this.now() > a.at + APPEAL_HOURS * HOUR), 'appeals-waiting', 409);
       this.#save(contest, 'sealing');
     });
   }
@@ -255,7 +267,7 @@ export class Contests {
   manage(token) {
     const { id, open, hidden, stage } = this.#owned(token);
     const working = hidden.draw ? this.#working(hidden) : [];
-    const late = stage === 'judging' && Date.now() > hidden.judgeBy;
+    const late = stage === 'judging' && this.now() > hidden.judgeBy;
     return {
       ...this.view(id), task: { text: open.task.text, extension: open.taskExtension }, entries: this.#countEntries(id),
       example: open.practice && open.task.text, judges: open.judges.map(({ id: judge, name, org, region, publicKey }) => ({
@@ -266,6 +278,8 @@ export class Contests {
       short: shortGroups({ judges: open.judges.filter((j) => j.publicKey), groups: open.groups, perEntry: open.perEntry }),
       working: working.length, opened: working.filter((j) => hidden.ballots[j]?.scores).length,
       appeals: hidden.appeals.length, appealsWaiting: this.#waitingAppeals(hidden).length,
+      canFinish: stage === 'appeals' && (!hidden.appealUntil || this.now() >= hidden.appealUntil)
+        && this.#waitingAppeals(hidden).every((a) => this.now() > a.at + APPEAL_HOURS * HOUR),
       records: this.store.all('SELECT type, status, txid, height FROM records WHERE contest_id = ? ORDER BY id', id),
     };
   }
@@ -279,7 +293,7 @@ export class Contests {
       if (contest.open.v !== 2 || !this.#allMined(id)) continue;
       const step = {
         preparing: () => this.#save(contest, 'open'),
-        open: () => contest.open.closesAt && Date.now() > contest.open.closesAt && this.#countEntries(id)
+        open: () => submissionDeadline(contest.open) && this.now() >= submissionDeadline(contest.open) && this.#countEntries(id)
           && this.#save(contest, 'closing'),
         closing: () => this.#closeOrDraw(contest),
         judging: () => this.#openAppeals(contest),
@@ -295,6 +309,7 @@ export class Contests {
     const entries = this.#entries(id);
     const [close] = this.#records(id, 'CLOSE');
     if (!close) {
+      if (rules.closesAt && !(await this.chain.blockTime(await this.chain.tip()) >= rules.closesAt)) return;
       const hash = await listHash(entries);
       const memo = await createMemo('CLOSE', id, { count: entries.length, hash }, hidden.hostKey);
       this.#save(contest, 'closing', [['CLOSE', hash, memo]]);
@@ -311,11 +326,18 @@ export class Contests {
     const codes = await drawCodes({
       secret: hidden.secret, judges: judges.map((j) => j.id), entryIds: entries.map((e) => e.id),
     });
-    Object.assign(hidden, { draw: { height, blockHash, ...draw }, codes, judgeBy: Date.now() + rules.judgingHours * HOUR });
+    Object.assign(hidden, { draw: { height, blockHash, ...draw }, codes, judgeBy: this.now() + rules.judgingHours * HOUR });
     this.#save(contest, 'judging');
   }
 
   #working(hidden) { return [...new Set(Object.values(hidden.draw.assignments).flat())]; }
+  #canOpenBallots(hidden) {
+    return !hidden.appealAnchor && (this.#working(hidden).every((judge) => {
+      const ballot = hidden.ballots[judge];
+      return ballot && this.store.get('SELECT status FROM records WHERE subject = ?', ballot.seal)?.status === 'mined';
+    })
+      || this.now() >= hidden.judgeBy);
+  }
   #worksOf(hidden, judge) {
     return Object.entries(hidden.draw.assignments).filter(([, ids]) => ids.includes(judge)).map(([entry]) => entry)
       .sort((a, b) => (hidden.codes[judge][a] < hidden.codes[judge][b] ? -1 : 1)); // code order says nothing about time
@@ -325,14 +347,29 @@ export class Contests {
   }
 
   /** Scores are shown only when every judge has sealed and opened, or time is up. */
-  #openAppeals(contest) {
+  async #openAppeals(contest) {
     const { hidden, open } = contest;
     const waiting = this.#working(hidden).some((judge) => !hidden.ballots[judge]?.scores);
-    if (waiting && Date.now() < hidden.judgeBy) return;
+    if (waiting && this.now() < hidden.judgeBy) return;
     // Too few scores for some work: the olympiad waits for late judges, it never goes on without them.
     const enough = Object.values(hidden.draw.assignments)
       .every((ids) => ids.filter((judge) => hidden.ballots[judge]?.scores).length >= open.rules.minBallots);
-    if (enough) this.#save(contest, 'appeals');
+    if (!enough) return;
+    if (open.rules.appealSeconds) {
+      const [anchor] = this.#records(contest.id, 'APPEALS');
+      if (!anchor) {
+        const hash = await openedBallotsHash(this.#opened(hidden));
+        const memo = await createMemo('APPEALS', contest.id, { hash }, hidden.hostKey);
+        hidden.appealAnchor = true;
+        this.#save(contest, 'judging', [['APPEALS', hash, memo]]);
+        return;
+      }
+      if (await this.chain.tip() < anchor.height + this.chain.confirmations) return;
+      const openedAt = await this.chain.blockTime(anchor.height);
+      if (!Number.isFinite(openedAt)) return;
+      hidden.appealUntil = Math.max(this.now(), openedAt) + open.rules.appealSeconds * 1000;
+    }
+    this.#save(contest, 'appeals');
   }
 
   #compute({ id, hidden, open }, corrections = hidden.corrections) {
@@ -348,6 +385,7 @@ export class Contests {
       this.#save(contest, 'finished');
       return;
     }
+    if (contest.hidden.appealUntil && !(await this.chain.blockTime(await this.chain.tip()) >= contest.hidden.appealUntil)) return;
     contest.hidden.result = this.#compute(contest);
     const hash = await fingerprint('result', contest.hidden.result);
     const memo = await createMemo('RESULT', contest.id, { hash }, contest.hidden.hostKey);
@@ -366,14 +404,16 @@ export class Contests {
   }
 
   /** Everyone's view. The number of works stays secret until the olympiad is finished. */
-  view(id) {
+  view(id, { publicOnly = false } = {}) {
     const { stage, contestKey, createdAt, open, hidden } = this.#contest(id);
+    need(!publicOnly || stage !== 'draft', 'not-found', 404);
     const rules = open.rules ?? open;
     const started = !['draft', 'preparing'].includes(stage);
     return {
       id, contestKey, stage, createdAt, title: rules.title, criteria: rules.criteria, perEntry: rules.perEntry,
       judgingHours: rules.judgingHours, jurySize: rules.jurySize ?? null, practice: open.practice ?? true,
-      closesAt: open.closesAt ?? null, judgeCount: open.judges.length, groups: open.groups ?? [],
+      closesAt: submissionDeadline(open) ?? null, judgeCount: open.judges.length, groups: open.groups ?? [],
+      appealUntil: hidden.appealUntil ?? null, appealSeconds: rules.appealSeconds ?? null,
       task: started ? { text: open.v === 2 ? open.task.text : open.task, extension: open.taskExtension ?? null } : null,
       draw: hidden.draw ? { height: hidden.draw.height, blockHash: hidden.draw.blockHash } : null,
       judgeBy: hidden.judgeBy ?? null,
@@ -395,7 +435,8 @@ export class Contests {
     const contest = this.#contest(contestId);
     const { open, hidden } = contest;
     need(HEX32.test(token ?? ''), 'bad-token', 401);
-    need(contest.stage === 'open' && !(open.closesAt && Date.now() > open.closesAt), 'not-open', 409);
+    const deadline = submissionDeadline(open);
+    need(contest.stage === 'open' && !(deadline && this.now() >= deadline), 'not-open', 409);
     need(file?.length, 'empty-file');
     need(file.length <= this.maxFile, 'file-too-big', 413);
     const name = line(claim?.name, 80, 'bad-name');
@@ -417,7 +458,8 @@ export class Contests {
     const memo = await createMemo('ENTRY', contestId, { entry: id, version: 1, seal: value }, hidden.hostKey);
     const author = JSON.stringify({ name, region: claim.region, nonce: claim.authorNonce });
     this.store.transaction(() => {
-      need(this.store.get('SELECT stage FROM contests WHERE id = ?', contestId).stage === 'open', 'not-open', 409);
+      need(this.store.get('SELECT stage FROM contests WHERE id = ?', contestId).stage === 'open'
+        && !(deadline && this.now() >= deadline), 'not-open', 409);
       need(this.#countEntries(contestId) < MAX_ENTRIES, 'full', 409);
       this.store.run('INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         id, contestId, tokenHash(token), 1, fileHash, authorHash, claim.nonce, value,
@@ -454,6 +496,7 @@ export class Contests {
         version: entry.version, fileHash: entry.file_hash, authorHash: entry.author_hash, nonce: entry.nonce, seal: entry.seal,
       },
       record: { status, txid, height }, closesAt: open.closesAt ?? null, judgeBy: hidden.judgeBy ?? null, scores: null,
+      appealUntil: hidden.appealUntil ?? null,
     };
     if (SCORED.includes(stage)) {
       const given = this.#opened(hidden).flatMap((b) => b.scores.filter((s) => s.code === hidden.codes[b.judge][entry.id]));
@@ -481,6 +524,7 @@ export class Contests {
       const contest = this.#contest(entry.contest_id);
       const { hidden, open } = contest;
       need(contest.stage === 'appeals', 'not-now', 409);
+      need(!hidden.appealUntil || this.now() < hidden.appealUntil, 'appeals-closed', 409);
       need(whole(criterion, 0, open.criteria.length - 1), 'bad-request');
       const argument = line(reason, 1000, 'no-reason');
       need(!hidden.appeals.some((a) => a.entry === entry.id && a.criterion === criterion), 'already-appealed', 409);
@@ -488,7 +532,7 @@ export class Contests {
         secret: hidden.secret, blockHash: hidden.draw.blockHash, judges: open.judges,
         entry: { id: entry.id, region: this.#author(entry.id).region }, assigned: hidden.draw.assignments[entry.id],
       });
-      hidden.appeals.push({ entry: entry.id, criterion, argument, judge, at: Date.now() });
+      hidden.appeals.push({ entry: entry.id, criterion, argument, judge, at: this.now() });
       this.#save(contest, 'appeals');
     });
   }
@@ -549,6 +593,8 @@ export class Contests {
       ballot: ballot ? {
         seal: ballot.seal, opened: Boolean(ballot.scores),
         mined: this.store.get('SELECT status FROM records WHERE subject = ?', ballot.seal).status === 'mined',
+        canOpen: stage === 'judging' && this.#canOpenBallots(hidden)
+          && this.store.get('SELECT status FROM records WHERE subject = ?', ballot.seal).status === 'mined',
       } : null,
       appeals: appeals.map((a) => ({
         ...about(a.entry), criterion: a.criterion, argument: a.argument,
@@ -582,7 +628,7 @@ export class Contests {
     return this.#retry(async () => {
       const { contest, judge, person } = this.#seat(token);
       const { hidden } = contest;
-      need(contest.stage === 'judging' && this.#worksOf(hidden, judge).length, 'not-now', 409);
+      need(contest.stage === 'judging' && !hidden.appealAnchor && this.#worksOf(hidden, judge).length, 'not-now', 409);
       const record = await this.#signed(memo, 'BALLOT', contest, person);
       need(!hidden.ballots[judge], 'already-sealed', 409);
       hidden.ballots[judge] = { seal: record.seal };
@@ -596,7 +642,8 @@ export class Contests {
       const { hidden, open } = contest;
       const ballot = hidden.ballots[judge];
       if (ballot?.scores) return; // the same request sent twice
-      need(contest.stage === 'judging' && ballot, 'not-now', 409);
+      need(contest.stage === 'judging' && !hidden.appealAnchor && ballot, 'not-now', 409);
+      need(this.#canOpenBallots(hidden), 'not-now', 409);
       need(this.store.get('SELECT status FROM records WHERE subject = ?', ballot.seal).status === 'mined', 'not-now', 409);
       need(Array.isArray(scores) && HEX32.test(nonce ?? ''), 'bad-request');
       let value;
@@ -654,10 +701,15 @@ export class Contests {
     };
     // Asked from the chain again, so it does not depend on what the server stored.
     const records = (await this.chain.memos(mailbox)).filter((r) => parseMemo(r.memo)?.contest === id);
+    const timed = new Set(['CLOSE', 'APPEALS', 'RESULT']);
+    const blockTimes = open.rules.appealSeconds ? Object.fromEntries(await Promise.all(records
+      .filter((r) => timed.has(parseMemo(r.memo)?.type))
+      .map(async (r) => [r.height, await this.chain.blockTime(r.height)]))) : undefined;
     return {
       network: this.chain.network, bundle, records,
       viewing: this.chain.viewing(mailbox), // opens this olympiad's mailbox and no other
       blockHash: await this.chain.blockHash(hidden.draw.height),
+      blockTimes,
     };
   }
 

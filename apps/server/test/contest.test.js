@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { after, before, describe, it } from 'node:test';
 import { randomHex, utf8, verifyContest, verifyReceipt } from '../../../packages/core/src/index.js';
 import { createApp } from '../src/app.js';
@@ -10,7 +11,14 @@ import { World } from '../src/world.js';
 import { DRAFT, EIGHT, People } from './people.js';
 
 const quiet = { warn() {}, error(e) { throw e; }, log() {} };
-const newWorld = () => new World({ store: new Store(':memory:', '22'.repeat(32)), chain: new SimulatedChain(), log: quiet });
+const newWorld = () => {
+  let time = Date.now();
+  const now = () => time;
+  const world = new World({ store: new Store(':memory:', '22'.repeat(32)), chain: new SimulatedChain({ now }), log: quiet, now });
+  world.advanceTo = (next) => { time = next; };
+  world.now = now;
+  return world;
+};
 
 async function serve(world, options = {}) {
   const server = createApp({ world, log: quiet, submitLimit: 1000, createLimit: 1000, ...options }).listen(0, '127.0.0.1');
@@ -33,7 +41,7 @@ describe('an olympiad run by people', () => {
     await people.create();
     assert.equal((await manage()).stage, 'draft');
     assert.deepEqual(await people.call('/api/olympiads'), []);
-    assert.equal((await view()).task, null);
+    assert.equal((await view()).status, 404);
     assert.equal((await people.call('/api/manage', { token: randomHex() })).status, 404);
     assert.equal(world.store.get('SELECT count(*) AS n FROM records').n, 0);
   });
@@ -131,7 +139,10 @@ describe('an olympiad run by people', () => {
     assert.equal(mine.scores.criteria[1].given.length, 3);
     await people.call('/api/appeals', { token: works[1].token, body: { criterion: 1, text: 'The proof covers every case.' } });
     assert.equal((await people.call('/api/appeals', { token: works[1].token, body: { criterion: 1, text: 'Again' } })).error, 'already-appealed');
+    assert.equal((await people.manage('finish')).error, 'appeals-open');
+    world.advanceTo((await manage()).appealUntil);
     assert.equal((await people.manage('finish')).error, 'appeals-waiting');
+    assert.equal((await people.call('/api/appeals', { token: works[1].token, body: { criterion: 0, text: 'Late' } })).error, 'appeals-closed');
     await people.answer(7);
     await world.settle();
     const after = await people.call('/api/entries/mine', { token: works[1].token });
@@ -145,11 +156,14 @@ describe('an olympiad run by people', () => {
     await world.settle();
     assert.equal((await view()).stage, 'finished');
     const published = await people.call(`/api/olympiad/results?id=${people.id}`);
-    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h) });
+    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h), blockTime: (h) => world.chain.blockTime(h) });
     assert.ok(report.ok, JSON.stringify(report.checks.filter((c) => !c.ok)));
     assert.equal(report.checks.length, 9);
     assert.equal(published.bundle.judges.length, 9);
     assert.equal(published.bundle.corrections.length, 1);
+    const tooEarly = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h),
+      blockTime: async (h) => published.blockTimes[h] - (h === Math.max(...published.records.map((r) => r.height)) ? 86400 * 1000 : 0) });
+    assert.equal(tooEarly.checks.find((c) => c.id === 'order').ok, false);
   });
 });
 
@@ -169,17 +183,40 @@ it('runs a practice olympiad with assistants, marked as practice in the sealed r
     await world.settle();
     await people.call('/api/appeals', { token: mine.token, body: { criterion: 0, text: 'Please look again.' } });
     await world.settle();
+    assert.equal((await people.manage('finish')).error, 'appeals-open');
+    world.advanceTo((await people.manage()).appealUntil);
     await people.manage('finish');
     await world.settle();
     const published = await people.call(`/api/olympiad/results?id=${people.id}`);
     assert.equal(published.bundle.rules.practice, true);
-    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h) });
+    const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h), blockTime: (h) => world.chain.blockTime(h) });
     assert.ok(report.ok, JSON.stringify(report.checks.filter((c) => !c.ok)));
     assert.equal(published.bundle.corrections.length, 1);
     assert.equal((await people.call('/api/olympiads'))[0].practice, true);
   } finally {
     server.close();
   }
+});
+
+it('seals a fixed submission deadline and refuses early closing or late entries', async () => {
+  const world = newWorld();
+  const { server, base } = await serve(world);
+  try {
+    const people = new People(base);
+    const closesAt = world.now() + 60000;
+    await people.create({ ...DRAFT, closesAt });
+    await people.invite(EIGHT);
+    await people.manage('start');
+    await world.settle();
+    await people.submit('On time');
+    assert.equal((await people.manage('close')).error, 'submission-deadline');
+    world.advanceTo(closesAt);
+    assert.equal((await people.submit('Too late')).error, 'not-open');
+    await world.settle();
+    assert.equal((await people.manage()).stage, 'judging');
+    const row = world.store.get('SELECT public_data FROM contests WHERE id = ?', people.id);
+    assert.equal(JSON.parse(row.public_data).rules.closesAt, closesAt);
+  } finally { server.close(); }
 });
 
 it('waits for late judges when a work has too few scores', async () => {
@@ -196,7 +233,7 @@ it('waits for late judges when a work has too few scores', async () => {
     await world.settle();
     const contest = world.store.get('SELECT * FROM contests');
     const hidden = JSON.parse(world.store.decrypt(Buffer.from(contest.private_data, 'base64'), `contest|${contest.id}`));
-    hidden.judgeBy = Date.now() - 1;
+    hidden.judgeBy = world.now() - 1;
     world.store.run('UPDATE contests SET private_data = ? WHERE id = ?',
       world.store.encrypt(Buffer.from(JSON.stringify(hidden)), `contest|${contest.id}`).toString('base64'), contest.id);
     await world.settle();
@@ -250,6 +287,46 @@ describe('without Zcash, the browser carries the olympiad', () => {
     assert.equal((await carried(null, 'GET /api/manage', { token: organiser })).error, 'not-found');
     assert.equal((await carried('{"broken"', 'GET /api/manage', { token: organiser })).error, 'state-lost');
   });
+});
+
+it('serves a real testnet receipt independently of a fresh sandbox', async () => {
+  const example = JSON.parse(await readFile(new URL('../../../examples/testnet-olympiad.json', import.meta.url), 'utf8'));
+  const world = newWorld();
+  const { server, base } = await serve(world, { simulation: true, example });
+  try {
+    const sample = await (await fetch(`${base}/api/example/receipt`)).json();
+    const form = new FormData();
+    const { contestIdFor } = await import('../../../packages/core/src/index.js');
+    form.set('route', 'POST /api/olympiad/find');
+    form.set('type', 'application/json');
+    form.set('body', new Blob([JSON.stringify({ id: await contestIdFor(sample.receipt.contestKey), seal: sample.receipt.seal })]));
+    const { result } = await (await fetch(`${base}/api/carried`, { method: 'POST', body: form })).json();
+    assert.equal(result.source, 'published-testnet');
+    assert.equal((await verifyReceipt({ receipt: sample.receipt, file: utf8(sample.text), records: result.records })).ok, true);
+    assert.equal((await verifyReceipt({ receipt: sample.receipt, file: utf8(sample.text + '!'), records: result.records })).reason, 'changed');
+  } finally { server.close(); }
+});
+
+it('lets a reviewer start one bounded public practice without the operator code', async () => {
+  const world = newWorld();
+  const { server, base } = await serve(world, { createCode: 'operator-only', publicPracticeLimit: 1 });
+  try {
+    const person = new People(base);
+    const start = await person.call('/api/practice', { token: person.organiser, body: { lang: 'en' } });
+    assert.ok(start.id, start.error);
+    person.id = start.id;
+    await world.settle();
+    const state = await person.manage();
+    assert.equal(state.practice, true);
+    assert.equal(state.stage, 'open');
+    assert.equal(state.judges.length, 8);
+    assert.equal((await person.call('/api/status')).practiceAvailable, false);
+    const stranger = new People(base);
+    assert.equal((await stranger.call('/api/practice', { token: stranger.organiser, body: { lang: 'en' } })).error, 'public-practice-full');
+    const form = new FormData();
+    form.set('data', JSON.stringify(DRAFT));
+    assert.equal((await stranger.call('/api/olympiads', { token: stranger.organiser, form })).error, 'bad-code');
+  } finally { server.close(); }
 });
 
 it('gives every olympiad its own mailbox, and shows the viewing key only after the end', async () => {

@@ -31,7 +31,7 @@ function judgesForm(token, groups, done) {
   return h('div.stack', one, h('details', h('summary', t.manyTitle), h('div.stack.tight', h('p.hint', t.manyHint), many, addMany)));
 }
 
-function judgeList(state, token, done) {
+function judgeList(state, token, done, sandbox) {
   const error = errorBox();
   const items = state.judges.map((judge) => {
     const link = judge.invite && fullLink(`#/invite/${judge.invite}`);
@@ -42,7 +42,8 @@ function judgeList(state, token, done) {
       judge.accepted
         ? h('span.state.good', icon('key'), judge.assistant ? t.assistant : t.accepted)
         : h('div.judge-invite', h('span.state', icon('time'), t.invited),
-          copyButton(link, t.copyLink), copyButton(t.inviteMessage(judge.name, state.title, link), t.copyMessage, true)),
+          sandbox ? h('a.button.small', { href: `#/invite/${judge.invite}` }, t.openInvitation)
+            : [copyButton(link, t.copyLink), copyButton(t.inviteMessage(judge.name, state.title, link), t.copyMessage, true)]),
       state.stage === 'draft' && remove);
   });
   return h('div.stack.tight', h('ul.judges', items), error);
@@ -73,40 +74,46 @@ export async function manage({ param: token, refresh, onLeave }) {
 
   const box = {
     draft: () => now(t.mDraftTitle, state.short.length ? t.mDraftText : t.mReadyText,
-      step('start', t.startButton, 'button sun', t.startConfirm(state.judges.filter((j) => j.accepted).length), state.short.length > 0)),
+      step('start', t.startButton, 'button sun', t.startConfirm(state.judges.filter((j) => j.accepted).length), state.short.length > 0),
+      state.short.length > 0 && !state.practice && step('practice-judges', t.practiceButton, 'button quiet', t.practiceConfirm)),
     preparing: () => now(t.mPreparingTitle, t.mPreparingText),
-    open: () => now(t.mOpenTitle, t.mOpenText(state.entries),
-      step('close', t.closeButton, 'button', t.closeConfirm),
-      state.example && state.entries === 0 && step('practice-works', t.practiceWorks, 'button quiet')),
+    open: () => now(t.mOpenTitle, state.closesAt ? t.mTimedOpen(state.entries, when(state.closesAt)) : t.mOpenText(state.entries),
+      state.example && state.entries === 0 && step('practice-works', t.practiceWorks, 'button sun'),
+      step('close', t.closeButton, 'button', t.closeConfirm, !state.entries || Boolean(state.closesAt && Date.now() < state.closesAt))),
     closing: () => now(t.mClosingTitle, t.mClosingText),
     judging: () => now(t.mJudgingTitle, t.mJudgingText(state.opened, state.working, when(state.judgeBy))),
-    appeals: () => now(t.mAppealsTitle, t.mAppealsText(state.appeals, state.appealsWaiting),
-      step('finish', t.finishButton, 'button sun', t.finishConfirm)),
+    appeals: () => now(t.mAppealsTitle, state.appealUntil && Date.now() < state.appealUntil
+      ? t.mAppealWindow(when(state.appealUntil)) : t.mAppealsText(state.appeals, state.appealsWaiting),
+      step('finish', t.finishButton, 'button sun', t.finishConfirm, !state.canFinish)),
     sealing: () => now(t.mSealingTitle, t.mSealingText),
     finished: () => now(t.mFinishedTitle, t.mFinishedText, h('a.button.sun', { href: `#/o/${state.id}` }, t.openResult)),
   }[state.stage]();
 
   const late = state.judges.filter((j) => j.late);
-  if (WAITING.includes(state.stage) || state.stage === 'judging' || state.stage === 'draft') {
-    const timer = setInterval(redraw, sandbox ? 60_000 : 10_000);
+  if (WAITING.includes(state.stage) || ['judging', 'draft', 'open', 'appeals'].includes(state.stage)) {
+    const timer = setInterval(redraw, sandbox ? 5000 : 10_000);
     onLeave(() => clearInterval(timer));
   }
   const draftCanDelete = state.stage === 'draft' && step('delete', t.deleteDraft, 'link danger', t.deleteConfirm);
 
   return page(
-    h('div.stack.tight', h('p.eyebrow-role', icon('key'), t.organiserPage), h('h1', pick(state.title)),
+    h('div.page-head.stack.tight', h('p.eyebrow-role', icon('key'), t.organiserPage), h('h1', pick(state.title)),
       h('div.badges', state.practice && h('span.badge.practice', t.practice))),
-    stages(state.stage), box, error,
+    stages(state.stage),
+    h('div.workspace-grid', h('div.stack', box, error,
     late.length > 0 && h('p.state.warn', icon('alert'), t.lateJudges(late.map((j) => j.name).join(', '))),
-    state.stage !== 'draft' && shareBox(t.publicLinkLabel, publicLink, t.publicMessage(pick(state.title), publicLink), t.publicLinkHint),
+    state.stage !== 'draft' && (sandbox
+      ? h('section.panel.stack.tight', h('p.hint', t.sandboxLinks), h('a.button.small', { href: `#/o/${state.id}` }, t.openOlympiad))
+      : shareBox(t.publicLinkLabel, publicLink, t.publicMessage(pick(state.title), publicLink), t.publicLinkHint)),
     h('section.panel.stack', h('div.row', h('h2', t.judgesTitle), h('span.hint', t.judgesCount(state.judges.length))),
       state.stage === 'draft' && h('p.hint', t.judgesExplain(state.perEntry)),
       state.stage === 'draft' && coverage(state),
-      state.judges.length > 0 && judgeList(state, token, redraw),
+      state.judges.length > 0 && judgeList(state, token, redraw, sandbox),
       state.stage === 'draft' && judgesForm(token, state.groups, redraw),
-      state.stage === 'draft' && !state.practice && h('details.practice-box', h('summary', t.practiceTitle),
-        h('div.stack.tight', h('p', t.practiceText), step('practice-judges', t.practiceButton, 'button quiet', t.practiceConfirm)))),
-    h('section.panel.stack', h('h2', t.recordsTitle), h('p.hint', t.recordsHint), records(state.records, status.network)),
+      state.stage === 'draft' && !state.practice && h('details.practice-box', h('summary', t.practiceTitle), h('p.hint', t.practiceText)))),
+    h('aside.stack',
+    h('section.panel.stack', h('h2', sandbox ? t.simulatedRecordsTitle : t.recordsTitle),
+      h('p.hint', sandbox ? t.simulationRecordsHint : t.recordsHint), records(state.records, status.network)),
     h('section.panel.stack', h('h2', t.rulesTitle), h('dl.facts',
       h('dt', t.criteriaTitle), h('dd', state.criteria.map((c) => `${pick(c.name)} ×${c.weight}`).join(', ')),
       h('dt', t.perEntryTitle), h('dd', String(state.perEntry)),
@@ -116,6 +123,6 @@ export async function manage({ param: token, refresh, onLeave }) {
     h('details', h('summary', t.taskLabel), h('p.pre', pick(state.task?.text ?? '')))),
     h('section.private.stack.tight', h('h2', icon('lock'), t.privateTitle), h('p', t.privateText),
       h('div.actions', copyButton(fullLink(`#/manage/${token}`), t.copyMyLink), h('a.button.small.quiet', { href: '#/me' }, t.backupLink))),
-    draftCanDelete,
+    draftCanDelete)),
   );
 }

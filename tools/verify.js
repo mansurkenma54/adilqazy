@@ -48,7 +48,8 @@ for (const deadline = Date.now() + (wait ? 10 * 60_000 : 0); ;) {
   }
 }
 const records = (await zecd.memos()).filter((r) => r.height !== null);
-const { ok, contest, checks, unopened } = await verifyContest({ bundle, records, blockHash: (height) => zecd.blockHash(height) });
+const { ok, contest, checks, unopened } = await verifyContest({ bundle, records,
+  blockHash: (height) => zecd.blockHash(height), blockTime: (height) => zecd.blockTime(height) });
 
 console.log(`Contest ${contest}. Read ${records.length} records from ${url}, block ${await zecd.tip()}\n`);
 for (const check of checks) {

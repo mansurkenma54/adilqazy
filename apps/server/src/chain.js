@@ -33,6 +33,7 @@ export class ZcashChain {
   }
   tip() { return this.watch.tip(); }
   blockHash(height) { return this.watch.blockHash(height); }
+  blockTime(height) { return this.watch.blockTime(height); }
   /** Records of one mailbox, or of all of them. */
   async memos(name) {
     const boxes = name ? [this.#box(name)] : [...this.#mailboxes.values()];
@@ -53,17 +54,23 @@ export class SimulatedChain {
   confirmations = 0;
   #records;
   #tip;
-  constructor({ tip = 1000, records = [] } = {}) {
+  #times;
+  constructor({ tip = 1000, records = [], times = {}, now = Date.now } = {}) {
     if (!Number.isSafeInteger(tip)) throw new Error('bad block height');
     this.#tip = tip;
     this.#records = records;
+    this.now = now;
+    this.#times = times;
+    this.#times[tip] ??= now();
   }
-  dump() { return { tip: this.#tip, records: this.#records }; }
+  dump() { return { tip: this.#tip, records: this.#records, times: this.#times }; }
   mine() {
     this.#tip += 1;
+    this.#times[this.#tip] = this.now();
     for (const record of this.#records) record.height ??= this.#tip;
   }
   async tip() { return this.#tip; }
+  async blockTime(height) { return this.#times[height]; }
   async blockHash(height) {
     if (height > this.#tip) throw new Error('block is not mined yet');
     return sha256(utf8(`simulated block ${height}`));

@@ -8,7 +8,8 @@ SealScore is a testnet prototype and has had no independent review.
 | --- | --- |
 | The organiser changes a work, a name, a score, the jury or a place after it was sealed | The check fails and names the step. |
 | The organiser replaces a work before closing | A second seal for the same work makes the olympiad invalid, and the participant's receipt says *replaced*. |
-| The organiser shows a judge another file | The judge signs the hash of what they saw, and it must match the sealed work. The judge's key is made and kept in the judge's browser, so the server cannot sign a false hash for them. |
+| The organiser shows a judge another file | The judge's browser hashes the exact response it displays and signs that retained hash. A second fetch while signing is unnecessary. The verifier requires the same hash as the sealed work. |
+| The organiser closes submissions or appeals early | New contests seal the submission deadline and appeal duration in the rules. The server enforces them, and the independent verifier checks the close and result block timestamps. |
 | The organiser hides a judge's scores and says they were never opened | Not prevented. The seal shows that the judge voted, and the result names them, so they can object. |
 | The organiser hides a work or a correction | The published viewing key shows every record, so `deploy/check.sh` notices. The page on our site alone does not prove this, because its records come from our server. |
 | The organiser chooses a convenient draw | The secret is sealed before the works, and the block comes after closing. Starting over would leave the abandoned olympiad's receipts with the participants. |
@@ -49,8 +50,12 @@ and may publish a code instead of a name.
   The browser remembers the links in *My places* (localStorage) and can save them to a backup file.
 - A judge's signing key (ECDSA P-256) is stored in their browser next to the link. Lose both without the backup file
   and the judge cannot sign any more. Nobody can recover it for them, by design.
+- Judges trust the web application code delivered by the server. A compromised origin can serve malicious JavaScript.
+  Signing keys and self-reported names do not establish a real judge's identity or school affiliation.
 - Practice judges are program judges with their own keys on the server. They exist only in practice olympiads.
 - The sandbox (no Zcash, used on Vercel) carries its whole state, including practice judges' keys, in the visitor's
   browser. The visitor can read and change it, which affects only their own sandbox. Olympiads on Zcash stay on the
   server and never accept such a state.
 - If `CREATE_CODE` is set, creating an olympiad needs that code, so strangers cannot spend the operator's coins.
+- An operator may enable a limited number of public, explicitly marked practice olympiads with
+  `PUBLIC_PRACTICE_LIMIT`. Public starts are rate-limited and consume a persistent quota. The normal organizer code still protects arbitrary contests.

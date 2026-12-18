@@ -11,4 +11,4 @@ jobs:
         with:
           node-version: 24
       - run: npm test
-      - run: bash -n deploy/*.sh
+      - run: for script in deploy/*.sh; do bash -n "$script" || exit; done

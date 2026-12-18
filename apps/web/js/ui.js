@@ -107,11 +107,11 @@ export function stages(stage) {
 const EXPLORER = 'https://testnet.zecblock.com/tx/';
 /** Records of an olympiad as they stand on the chain. */
 export function records(list, network) {
-  if (!list.length) return h('p.hint', t.noRecords);
+  if (!list.length) return h('p.hint', network === 'simulation' ? t.simulationNoRecords : t.noRecords);
   return h('ol.records', list.map((r) => h('li',
     h('span.record-type', t.recordTypes[r.type] ?? r.type),
     r.status === 'mined'
-      ? h('span.record-block', icon('block'), t.inBlock(r.height))
+      ? h('span.record-block', icon('block'), network === 'simulation' ? t.simulatedBlock(r.height) : t.inBlock(r.height))
       : h('span.record-wait', icon('time'), t.recordStatus[r.status]),
     r.txid && network === 'testnet'
       ? h('a.record-tx.mono', { href: EXPLORER + r.txid, target: '_blank', rel: 'noopener noreferrer', title: t.openExplorer },

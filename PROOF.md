@@ -1,7 +1,34 @@
 # Evidence from the Zcash testnet
 
-The first section is the example on the site, run through the website with the roles of v2. The sections below it
-are earlier runs. Runs in older record formats are not accepted by today's verifier.
+The first section is the current example on both public sites. Earlier runs are retained for comparison. The verifier
+supports the v2 and latest record formats. The initial experimental formats further below are historical evidence.
+
+## Current example — appeal-window verification, 18 December 2026 (UTC)
+
+Olympiad `170fb1986ec81f98`: seven test works, eight separate signing keys, a signed appeal decision and an explicit
+`APPEALS` commitment. The run took place against the live testnet API using a scripted organizer, participant and one
+externally signing test judge, plus the same seven practice judges provided by the app. The sealed rules mark it as practice.
+
+- An attempt to publish the result during the 60-second practice appeal window was rejected by the live server.
+- The participant's original file matched its mined receipt; adding one character caused the check to fail.
+- All nine checks passed using the Zcash wallet's actual block hashes and block timestamps.
+- A separate fresh viewing-only wallet imported the published key and read all 21 records directly from the testnet.
+  `bash deploy/check.sh examples/testnet-olympiad.json` returned nine `OK` lines and `Everything matches.`
+
+Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json). Live result:
+https://168-107-88-143.sslip.io/#/o/170fb1986ec81f98. Draw block: 4759844.
+
+| Block | Records | Transaction |
+| --- | --- | --- |
+| 4759837 | RULES, TASK | [b2c50b2a…](https://testnet.zecblock.com/tx/b2c50b2a411b626c2b6c3e4995300cfcada335bd113138d98c21be57b94ed724) |
+| 4759838 | 7 × ENTRY | [ae7fb822…](https://testnet.zecblock.com/tx/ae7fb822157ac5b7566d5a928eeb621c1086c56cd001c4ca5c26ef15d32de3cc) |
+| 4759842 | CLOSE | [9bce59ca…](https://testnet.zecblock.com/tx/9bce59ca9abd86b90b3990c7ba495dcd8578405ae9bbeffb6d6e58e058cc0c36) |
+| 4759848 | 8 × BALLOT | [1fc4f8da…](https://testnet.zecblock.com/tx/1fc4f8daed3d8cf9d9fdcdd9f73706d0173520a286efa0b94cd28adbbc2a11ea) |
+| 4759849 | APPEALS | [985ea62a…](https://testnet.zecblock.com/tx/985ea62a01da8d123a6da996721a2f74404ce20ce1d496600740c8feeadb4167) |
+| 4759853 | FIX | [0d2d8766…](https://testnet.zecblock.com/tx/0d2d8766e36c67f457f78715cc7490694129528eeae9297cf3377b295209f56f) |
+| 4759860 | RESULT | [008f0a35…](https://testnet.zecblock.com/tx/008f0a3585cdb3d58a8c10910a4310f3b5f18ac339c85f4614ed2bcddade555c) |
+
+21 records in seven transactions. The result block is 210 seconds later than the appeal block by their recorded timestamps.
 
 ## The example olympiad, 18 December 2026 (v2, through the website)
 
@@ -16,10 +43,10 @@ on the server running on the testnet:
 - the browser judge scored two works and sealed the scores; the page opened them by itself once mined;
 - the participant appealed one criterion, a drawn practice judge answered, then the organiser published the result.
 
-20 records in 10 transactions, from block 4756885 to 4756906, about 25 minutes. `bash deploy/check.sh
-examples/testnet-olympiad.json` with a fresh viewing-only wallet: nine `OK` and `Everything matches.` After one
+20 records in 8 transactions, from block 4756885 to 4756906, about 25 minutes. `bash deploy/check.sh
+examples/testnet-olympiad-v2.json` with a fresh viewing-only wallet: nine `OK` and `Everything matches.` After one
 judge's score was changed in a copy of the file: `FAIL scores are the ones the judges signed`.
-Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json).
+Data: [examples/testnet-olympiad-v2.json](examples/testnet-olympiad-v2.json).
 
 | Block | Records | Transaction |
 | --- | --- | --- |

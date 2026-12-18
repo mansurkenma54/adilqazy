@@ -12,7 +12,7 @@ const MAX_FILE = 4 * 1024 * 1024;
 const saved = () => { try { return JSON.parse(localStorage.getItem(DRAFT)) ?? {}; } catch { return {}; } };
 
 export async function create({ go }) {
-  const { needsCode, network } = await getStatus();
+  const { needsCode, network, practiceEnabled, practiceAvailable } = await getStatus();
   const draft = { perEntry: 3, judgingHours: 48, groupsKind: 'regions', criteria: t.defaultCriteria, listed: true, ...saved() };
   const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify(draft)); } catch { /* fine */ } };
 
@@ -49,6 +49,16 @@ export async function create({ go }) {
   const code = h('input', { autocomplete: 'off' });
   const error = errorBox();
   const submit = h('button.button.sun', { type: 'submit' }, t.createDraft);
+  const practiceError = errorBox();
+  const practice = h('button.button.sun', { type: 'button' }, t.startLivePractice);
+  let practiceToken = null;
+  practice.onclick = action(practice, practiceError, async () => {
+    if (!window.confirm(t.livePracticeConfirm)) return;
+    practiceToken ??= randomHex();
+    const { id } = await api.publicPractice(practiceToken, lang);
+    places.save({ role: 'organiser', token: practiceToken, id, title: t.livePracticeTitle });
+    go(`#/manage/${practiceToken}`);
+  });
 
   function fillExample() {
     Object.assign(draft, { title: t.exampleTitle, task: t.exampleTask, criteria: t.defaultCriteria.map((c) => ({ ...c })) });
@@ -63,7 +73,7 @@ export async function create({ go }) {
     h('fieldset.stack', h('legend', t.aboutTitle),
       field(t.titleLabel, title, t.titleHint),
       field(t.taskLabel, task, t.taskHint),
-      field(t.taskFileLabel, taskFile, t.taskFileHint)),
+      field(t.taskFileLabel, taskFile, network === 'simulation' ? t.taskFileSandboxHint : t.taskFileHint)),
     h('fieldset.stack', h('legend', t.criteriaTitle), h('p.hint', t.criteriaHint), criteriaList, addCriterion),
     h('fieldset.stack', h('legend', t.perEntryTitle),
       h('div.choices', choice('perEntry', 3, t.perEntry3, t.perEntry3Hint), choice('perEntry', 5, t.perEntry5, t.perEntry5Hint),
@@ -81,7 +91,7 @@ export async function create({ go }) {
     const groups = draft.groupsKind === 'own'
       ? [...new Set((draft.groups ?? '').split('\n').map((g) => g.trim()).filter(Boolean))] : t.regionList;
     const file = taskFile.files[0];
-    if (file && file.size > MAX_FILE) throw new Error('file-too-big');
+    if (file && file.size > (network === 'simulation' ? 300 * 1024 : MAX_FILE)) throw new Error('file-too-big');
     const deadline = draft.closesAt ? new Date(draft.closesAt).getTime() : null;
     if (deadline !== null && !(deadline > Date.now())) throw new Error('bad-deadline');
     const data = {
@@ -96,7 +106,11 @@ export async function create({ go }) {
   });
 
   return page(
-    h('div.stack.tight', h('h1', t.createTitle), h('p.lead.dark', t.createLead)),
+    h('div.page-head.stack.tight', h('h1', t.createTitle), h('p.lead.dark', network === 'simulation' ? t.createSandboxLead : t.createLead)),
+    practiceAvailable && h('section.panel.stack', h('div.row', h('h2', icon('shield'), t.livePracticeTitle), practice),
+      h('p.hint', t.livePracticeHint), practiceError),
+    practiceEnabled && !practiceAvailable && h('section.panel.stack.tight', h('h2', t.livePracticeTitle),
+      h('p.hint', t.livePracticeUnavailable), h('a.button.small', { href: 'https://sealscore.vercel.app/' }, t.openSandbox)),
     now(t.createNowTitle, t.createNowText, h('button.button.small.quiet', { type: 'button', onclick: fillExample }, t.fillExample)),
     form,
   );

@@ -18,6 +18,9 @@ export const rulesHash = (rules, judges, secretSeal) =>
 /** The task exactly as published, in all its languages. */
 export const taskHash = (text) => fingerprint('task', text);
 
+export const openedBallotsHash = (ballots) => fingerprint('appeals', [...ballots]
+  .sort((a, b) => a.judge.localeCompare(b.judge)));
+
 const same = (a, b) => canonical(a) === canonical(b);
 const distinct = (list) => new Set(list).size === list.length;
 
@@ -68,7 +71,7 @@ export function computeResult({ rules, entries, ballots, corrections, codes }) {
  *   `unopened` lists judges who sealed no scores or, as the organiser says, never opened them.
  *   Zcash cannot show who is to blame, so a reader has to see this even when every check passes.
  */
-export async function verifyContest({ bundle, records: raw, blockHash }) {
+export async function verifyContest({ bundle, records: raw, blockHash, blockTime }) {
   const checks = [];
   const check = async (id, run) => {
     try {
@@ -113,6 +116,21 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
     need(Math.min(...heights('BALLOT')) > close + rules.drawDelay, 'scores were sealed before the draw');
     need(Math.min(Infinity, ...heights('FIX')) > Math.max(...heights('BALLOT')), 'a correction came before the scores');
     need(one('RESULT').height > Math.max(...heights('BALLOT'), ...heights('FIX')), 'the result was sealed too early');
+    if ('appealSeconds' in rules) {
+      const appeal = one('APPEALS');
+      const result = one('RESULT');
+      need(appeal.height > Math.max(...heights('BALLOT')), 'appeals opened before scores were sealed');
+      need(Math.min(Infinity, ...heights('FIX')) > appeal.height, 'a correction came before appeals opened');
+      need(result.height > appeal.height, 'the result came before appeals opened');
+      const openedAt = await blockTime(appeal.height);
+      const finishedAt = await blockTime(result.height);
+      need(Number.isFinite(openedAt) && Number.isFinite(finishedAt)
+        && finishedAt >= openedAt + rules.appealSeconds * 1000, 'the appeal window was cut short');
+      if (rules.closesAt !== null) {
+        const closedAt = await blockTime(close);
+        need(Number.isFinite(closedAt) && closedAt >= rules.closesAt, 'submissions closed before their sealed deadline');
+      }
+    }
   });
 
   await check('works', async () => {
@@ -189,6 +207,9 @@ export async function verifyContest({ bundle, records: raw, blockHash }) {
       .filter((id) => !ballots.some((b) => b.judge === id));
     need(same(silent.sort(), [...bundle.unopened].sort()),
       'a judge did not open scores and this was not announced');
+    if ('appealSeconds' in rules) {
+      need(await openedBallotsHash(ballots) === one('APPEALS').hash, 'opened scores changed after appeals began');
+    }
     return `${ballots.length}`;
   });
 
