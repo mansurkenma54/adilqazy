@@ -91,7 +91,7 @@ export async function manage({ param: token, refresh, onLeave }) {
 
   const late = state.judges.filter((j) => j.late);
   if (WAITING.includes(state.stage) || ['judging', 'draft', 'open', 'appeals'].includes(state.stage)) {
-    const timer = setInterval(redraw, sandbox ? 5000 : 10_000);
+    const timer = setInterval(() => refresh({ force: false }), sandbox ? 5000 : 10_000);
     onLeave(() => clearInterval(timer));
   }
   const draftCanDelete = state.stage === 'draft' && step('delete', t.deleteDraft, 'link danger', t.deleteConfirm);

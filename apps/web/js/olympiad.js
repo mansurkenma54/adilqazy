@@ -54,7 +54,7 @@ export async function olympiad({ param: id, go, refresh, onLeave }) {
   const title = pick(view.title);
   const myWork = mine.find((p) => p.role === 'participant');
   if (['preparing', 'closing', 'sealing', 'judging', 'appeals'].includes(view.stage)) {
-    const timer = setInterval(refresh, sandbox ? 60_000 : 15_000);
+    const timer = setInterval(() => refresh({ force: false }), sandbox ? 60_000 : 15_000);
     onLeave(() => clearInterval(timer));
   }
 

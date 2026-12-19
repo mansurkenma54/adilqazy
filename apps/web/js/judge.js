@@ -105,7 +105,7 @@ export async function desk({ param: token, refresh, onLeave }) {
   const hasKey = Boolean(place.privateKey);
   const sandbox = status.network === 'simulation';
   const later = (ms) => {
-    const timer = setInterval(refresh, sandbox ? 60_000 : ms);
+    const timer = setInterval(() => refresh({ force: false }), sandbox ? 60_000 : ms);
     onLeave(() => clearInterval(timer));
   };
 

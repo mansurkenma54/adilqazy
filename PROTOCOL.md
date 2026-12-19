@@ -127,4 +127,4 @@ With nonce or seed `n` = 63 zeros and a 1:
 | codes for secret `01` × 32, judges `00000261` and `000003aa`, work `00000001` | `FPSV, SGVY` |
 | shuffle of `a b c d e` with seed `n` | `a b e c d` |
 
-[examples/testnet-olympiad.json](examples/testnet-olympiad.json) is a complete contest that passes all nine checks.
+[examples/testnet-olympiad.json](examples/testnet-olympiad.json) is a complete contest that passes all ten checks, including request accounting. Earlier archived examples pass their original nine checks.

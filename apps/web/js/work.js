@@ -6,7 +6,7 @@ import { pick, t, when } from './i18n.js';
 import { fullLink, places } from './places.js';
 import { action, copyButton, download, errorBox, field, icon, now, page, stages } from './ui.js';
 
-function scores(view, token, refresh) {
+function scores(view, token, refresh, sandbox) {
   const { criteria } = view.scores;
   return h('section.panel.stack', h('div.row', h('h2', t.yourScores), h('strong.total', t.totalOf(view.scores.total))),
     view.scores.place && h('p.place-line', t.yourPlace(view.scores.place)),
@@ -28,7 +28,7 @@ function scores(view, token, refresh) {
           h('p', h('strong', t.answerLabel), ' ', c.answer ?? t.waitingAnswer),
           c.request && h('div.stack.tight', h('p.state' + (c.requestRecord.status === 'mined' ? '.good' : ''),
             icon(c.requestRecord.status === 'mined' ? 'check' : 'time'), c.requestRecord.status === 'mined'
-              ? t.appealReceiptConfirmed(c.requestRecord.height) : t.appealReceiptPending),
+              ? (sandbox ? t.appealReceiptSimulated : t.appealReceiptConfirmed)(c.requestRecord.height) : t.appealReceiptPending),
             h('button.button.small.quiet', { type: 'button', onclick: () => download('sealscore-appeal-receipt.json', c.request) },
               icon('download'), t.saveAppealReceipt))),
         !appealed && view.stage === 'appeals' && (!view.appealUntil || Date.now() < view.appealUntil) && h('details', h('summary', t.appealOpen),
@@ -42,7 +42,7 @@ export async function work({ param: token, refresh, onLeave }) {
   const sandbox = status.network === 'simulation';
   const { record } = view;
   if (record.status !== 'mined' || !['finished'].includes(view.stage)) {
-    const timer = setInterval(refresh, sandbox ? 60_000 : 15_000);
+    const timer = setInterval(() => refresh({ force: false }), sandbox ? 60_000 : 15_000);
     onLeave(() => clearInterval(timer));
   }
   const sealed = record.status === 'mined';
@@ -61,7 +61,7 @@ export async function work({ param: token, refresh, onLeave }) {
     h('div.page-head.stack.tight', h('p.eyebrow-role', icon('file'), t.workPage), h('h1', pick(view.title))),
     stages(view.stage), box,
     view.stage === 'appeals' && view.appealUntil && Date.now() < view.appealUntil && h('p.state', icon('time'), t.appealDeadline(when(view.appealUntil))),
-    view.scores && scores(view, token, refresh),
+    view.scores && scores(view, token, refresh, sandbox),
     h('section.receipt.stack', h('div.row', h('h2', icon('shield'), t.receiptTitle),
       h('span.state' + (sealed ? '.good' : ''), icon(sealed ? 'check' : 'time'), sealed
         ? (sandbox ? t.simulatedBlock(record.height) : t.inBlock(record.height)) : t.recordStatus[record.status])),

@@ -79,7 +79,7 @@ The record format is described in [PROTOCOL.md](PROTOCOL.md). Transactions of a 
 listed in [PROOF.md](PROOF.md). The live server runs on the Zcash **testnet**. The Vercel copy runs an isolated
 sandbox and lets anyone verify the published testnet example, including an actual file and receipt.
 
-The integration follows the event's [Records & Verification](https://buildz.cash/#tracks) use cases, including proof of existence, commit-reveal and selective disclosure. It uses the [Memo Stones](https://appliedzcash.com/) and viewing-only access patterns with application-level signatures and verification.
+The integration follows the event's [Records & Verification](https://buildz.cash/#tracks) use cases, including proof of existence, commit-reveal and selective disclosure. The receipt design is related to [Memo Stones](https://appliedzcash.com/patterns/memo-stones/). SealScore places individually signed commitments directly in a dedicated shielded mailbox and uses a [viewing-only wallet](https://appliedzcash.com/basics/watch-only-keys/) for independent auditing.
 
 ```mermaid
 flowchart LR
@@ -163,9 +163,9 @@ bash deploy/check.sh examples/testnet-olympiad.json
 
 This checks an olympiad that ran on the testnet, **without our server, coins or a wallet of your own**. It needs
 Linux (or WSL), Node.js and zecd in `/opt/zecd`. The script creates a fresh viewing-only wallet from the published
-key, reads the records from the testnet and recomputes the olympiad. Expected: nine lines starting with `OK` and
+key, reads the records from the testnet and recomputes the olympiad. Expected: ten lines starting with `OK` and
 `Everything matches.` Change any score in the file and it answers `FAIL`. Every finished olympiad offers the same
-file on its page. A participant can add their receipt as a second argument to check that their own work is in it.
+file on its page. A participant can add a file or appeal receipt as a second argument to check its inclusion. The current example has a [saved appeal receipt](examples/testnet-appeal-receipt.json).
 
 ```bash
 npm run check:testnet              # seals two files on the testnet, needs coins
@@ -184,7 +184,7 @@ By hand, in the sandbox or on the testnet:
    assigned file, score it and **Seal my scores**.
 6. On your work's page appeal one criterion. Expected: a drawn judge answers, the old and new score both stay.
 7. Wait for the sealed appeal window to end, then **Publish the result**. Expected: the public page says
-  *The result is confirmed* and *10 of 10 checks passed* for new contests. The earlier real testnet example has nine checks.
+  *The result is confirmed* and *10 of 10 checks passed* for new contests and the current real testnet example. Older archived examples have nine checks.
    Under **Test the check: change a copy** every button makes the same check fail and name what changed.
 
 Quick file-integrity check: open [Check a file on the live testnet site](https://168-107-88-143.sslip.io/#/check)

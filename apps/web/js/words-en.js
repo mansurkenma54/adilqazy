@@ -211,6 +211,7 @@ export const en = {
   appealOpen: 'Appeal this score', appealLabel: 'Why the score should change', appealHint: 'Point to the place in your work. Another judge reads it.',
   appealButton: 'Send the appeal',
   appealReceiptConfirmed: (height) => `Appeal recorded in block ${height.toLocaleString('en')}.`,
+  appealReceiptSimulated: (height) => `Appeal recorded in simulated block ${height.toLocaleString('en')}.`,
   appealReceiptPending: 'Appeal recorded locally. Waiting for confirmation.',
   saveAppealReceipt: 'Save appeal receipt',
   unansweredAppeals: 'Unanswered appeals',

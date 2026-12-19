@@ -3,7 +3,26 @@
 The first section is the current example on both public sites. Earlier runs are retained for comparison. The verifier
 supports the v2 and latest record formats. The initial experimental formats further below are historical evidence.
 
-## Current example — appeal-window verification, 18 December 2026 (UTC)
+## Current example — auditable appeal receipts, 19 December 2026 (UTC)
+
+Olympiad `d870f59236e9c4f5`: seven test works, eight separate signing keys, a sealed appeal request, and a signed appeal decision. A scripted organizer and participant, one independently signing test judge and seven marked practice judges exercised the deployed live testnet service. The task attachment hash matched its exact bytes. The server refused early publication, the original submission verified, and the changed copy was rejected. All ten integrity checks passed, including appeal-request accounting. A fresh viewing-only wallet independently read all 22 records at tip 4761418 and returned ten successful integrity checks, one additional successful appeal-receipt inclusion check, and `Everything matches.`
+
+Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json). The example [appeal receipt](examples/testnet-appeal-receipt.json) can also be checked using `bash deploy/check.sh examples/testnet-olympiad.json examples/testnet-appeal-receipt.json`. Live result: https://168-107-88-143.sslip.io/#/o/d870f59236e9c4f5. Draw block: 4761396.
+
+| Block | Records | Transaction |
+| --- | --- | --- |
+| 4761390 | TASK, RULES | [9c8c7687…](https://testnet.zecblock.com/tx/9c8c7687c097fac55056d3de4766a8d089f9939ec2d564837b69e614f4878048) |
+| 4761392 | 7 × ENTRY | [5b134eb2…](https://testnet.zecblock.com/tx/5b134eb28049f14e967345fe277e237f1ba1e1ee29d4d32df62ef5ac09173693) |
+| 4761394 | CLOSE | [ee0c3ec3…](https://testnet.zecblock.com/tx/ee0c3ec3b925e82f3d420965274ea273442e5c37ff0143c10dd0b5a2b7dcc068) |
+| 4761401 | 8 × BALLOT | [d1971dbc…](https://testnet.zecblock.com/tx/d1971dbc270851c4d3ec6b0a31b1ae2a2c81a95c0d4ccb8ac8d0632612433704) |
+| 4761402 | APPEALS | [ad197cce…](https://testnet.zecblock.com/tx/ad197cce086e3aae4e2a0adf9a31867bb0f32149eed88217f61432665de2a32e) |
+| 4761406 | REQUEST | [267413c7…](https://testnet.zecblock.com/tx/267413c7307f480bbe249e581ebe218f96a07cf17e1d08841a79028b22987824) |
+| 4761407 | FIX | [aa380585…](https://testnet.zecblock.com/tx/aa3805853b9651ec33188f41cb4f87cdbf8fcc477d1be9207ac9fb261abe2a20) |
+| 4761412 | RESULT | [43c268a7…](https://testnet.zecblock.com/tx/43c268a7dc4bb7c27704b5ac13b1286acfc930d0d7abe20e1c073467fe988101) |
+
+22 records in eight transactions. The result block timestamp is 226 seconds later than the appeal anchor. The published result is a practice example with test participants and program judges identified as such.
+
+## Earlier example — appeal-window verification, 18 December 2026 (UTC)
 
 Olympiad `170fb1986ec81f98`: seven test works, eight separate signing keys, a signed appeal decision and an explicit
 `APPEALS` commitment. The run took place against the live testnet API using a scripted organizer, participant and one
@@ -13,9 +32,9 @@ externally signing test judge, plus the same seven practice judges provided by t
 - The participant's original file matched its mined receipt; adding one character caused the check to fail.
 - All nine checks passed using the Zcash wallet's actual block hashes and block timestamps.
 - A separate fresh viewing-only wallet imported the published key and read all 21 records directly from the testnet.
-  `bash deploy/check.sh examples/testnet-olympiad.json` returned nine `OK` lines and `Everything matches.`
+  The viewing-only check of this earlier example returned nine `OK` lines and `Everything matches.`
 
-Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json). Live result:
+Data: [examples/testnet-olympiad-appeal-window.json](examples/testnet-olympiad-appeal-window.json). Live result:
 https://168-107-88-143.sslip.io/#/o/170fb1986ec81f98. Draw block: 4759844.
 
 | Block | Records | Transaction |

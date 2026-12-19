@@ -18,6 +18,7 @@ const load = {
   example: () => import('./results.js').then((m) => m.example),
 };
 let visit = 0;
+let requestId = 0;
 let leave = () => {};
 
 function header(name) {
@@ -62,13 +63,21 @@ function header(name) {
     h('p', h('a', { href: 'https://github.com/mansurkenma54/adilqazy', rel: 'noopener' }, t.source))));
 }
 
-export async function show({ quiet = false } = {}) {
-  const mine = ++visit;
-  leave();
-  leave = () => {};
+const editing = () => (main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select'))
+  || [...main.querySelectorAll('input:not([readonly]), textarea:not([readonly])')].some((field) => field.value !== field.defaultValue);
+
+export async function show({ quiet = false, force = false } = {}) {
+  // Automatic polling may wait while someone is editing. Explicit successful actions
+  // must show the new server state. Check before changing the render generation.
+  if (quiet && !force && editing()) return;
+  const mine = ++requestId;
+  const disposers = [];
   const [name = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
   document.documentElement.lang = lang === 'kk' ? 'kk' : lang;
   if (!quiet) {
+    leave();
+    leave = () => {};
+    visit = mine;
     header(name);
     main.replaceChildren(loading());
   }
@@ -78,19 +87,22 @@ export async function show({ quiet = false } = {}) {
     const render = await load[name]();
     content = await render({
       param,
-      refresh: () => mine === visit && show({ quiet: true }),
+      refresh: ({ force = true } = {}) => mine === visit && show({ quiet: true, force }),
       go: (hash) => { location.hash = hash; },
-      onLeave: (run) => { if (mine === visit) leave = run; else run(); },
+      onLeave: (run) => { if (mine === requestId) disposers.push(run); else run(); },
     });
   } catch (error) {
     content = page(now(error.message === 'no-page' ? t.noPage : t.failed, t.errorTexts[error.message] ?? t.failedText,
       h('a.button', { href: '#/' }, t.toStart), h('button.button.quiet', { type: 'button', onclick: () => show() }, t.retry)));
   }
-  if (mine !== visit) return;
-  // A quiet refresh keeps what the person is typing: only pages that allow it are redrawn.
-  if (quiet && main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select')) return;
-  // Nor does it drop text that was typed but not sent yet, or close a section the person opened.
-  if (quiet && [...main.querySelectorAll('input:not([readonly]), textarea:not([readonly])')].some((field) => field.value !== field.defaultValue)) return;
+  if (mine !== requestId || (quiet && !force && editing())) {
+    disposers.forEach((dispose) => dispose());
+    return;
+  }
+  leave();
+  leave = () => disposers.forEach((dispose) => dispose());
+  visit = mine;
+  // Preserve expanded sections during background or explicit in-place updates.
   const opened = new Set([...main.querySelectorAll('details[open] > summary')].map((s) => s.textContent));
   main.replaceChildren(...content);
   if (quiet) for (const s of main.querySelectorAll('details > summary')) if (opened.has(s.textContent)) s.parentElement.open = true;
