@@ -19,12 +19,12 @@ records using the published viewing key.
 
 ![SealScore dashboard with real testnet records](docs/design/new-home.jpg)
 
-## Team
+## 1. Team
 
 - Abilmansur Arystanbay — full-stack development, Zcash integration, protocol, testing and deployment.
 - Karakat Akbayeva — UI/UX design, visual design and user experience.
 
-## Project Description
+## 2. Project Description
 
 In a school or university olympiad, participants have to trust the organiser on four things: that
 the work which was judged is the work they handed in, that the jury was not chosen for someone, that
@@ -60,7 +60,7 @@ and on every page. The program judges use the same invitations, keys and API as 
 It is for organisers of school, city and regional olympiads in Kazakhstan, and for the participants who want to
 check them. The site is in Kazakh, Russian and English.
 
-## Zcash Integration
+## 3. Zcash Integration
 
 Zcash is not used for payment here. It is where the contest commits to each step, in order, in private.
 
@@ -94,7 +94,7 @@ flowchart LR
     S -->|Opened bundle and records| B[Shared verifier in browser]
 ```
 
-## What is where
+### Code map
 
 | Folder | Contents |
 | --- | --- |
@@ -105,7 +105,7 @@ flowchart LR
 | [deploy](deploy) | Wallet setup, the independent check, server installation |
 | [examples](examples) | A finished olympiad from the testnet, ready to verify |
 
-## Installation
+## 4. Installation
 
 **To try the app without Zcash** you need only [Node.js 24](https://nodejs.org). There are no packages to
 install: the project has no dependencies.
@@ -125,7 +125,7 @@ Send testnet coins to the printed address, for example from the
 
 **To put it on a server:** `bash deploy/install.sh your.domain` as root on Ubuntu 24.04 or newer.
 
-## Running
+## 5. Running the Project
 
 ```bash
 npm run simulate                   # sandbox: simulated blocks, nothing stored on the server
@@ -147,7 +147,7 @@ Each olympiad uses its own Zcash address ("mailbox"). `deploy/testnet-init.sh` m
 daemons and run `MAILBOXES=16 bash deploy/testnet-init.sh`. The last one is kept for `npm run check:testnet`.
 If `CREATE_CODE` is set in `.env`, creating an olympiad asks for that code, so strangers cannot spend your coins.
 
-## Testing
+## 6. Testing
 
 ```bash
 npm test                           # no Zcash needed
@@ -192,7 +192,7 @@ and click **Verify original**, then **Verify changed copy**. The original matche
 the edited copy is rejected. Both the sample file and receipt can be downloaded. The live lookup reads the
 wallet, while the same sample on Vercel uses the published testnet records.
 
-## Limitations
+## 7. Project Limitations
 
 - It runs on the Zcash testnet. Moving to the main network needs only other settings, but nobody has paid real fees for it yet.
 - The sandbox on Vercel simulates blocks in the visitor's browser and says so. Its olympiads are not on Zcash.
@@ -209,12 +209,13 @@ wallet, while the same sample on Vercel uses the published testnet records.
 - A participant can still tell a judge what they wrote. Codes make this harder, not impossible.
 - It has had no independent security review. See [SECURITY.md](SECURITY.md).
 
-## Demo
+## 8. Demo
 
 **Live testnet:** https://168-107-88-143.sslip.io — results, file verification and explorer links work without signing in.
 Use **Start live practice** to run a bounded ready-made olympiad with program judges on the real testnet, without a code.
 Custom live contests use an organizer access code to protect the limited testnet wallet pool. The public practice
-quota is configurable with `PUBLIC_PRACTICE_LIMIT`; it is disabled by default when installing locally.
+quota is configurable with `PUBLIC_PRACTICE_LIMIT`; it is disabled by default when installing locally. `UNLISTED_OLYMPIADS`
+(comma-separated ids) hides early test runs from the public list; they stay open by direct link.
 Judges can also run the complete creation workflow instantly from https://sealscore.vercel.app, or run it locally.
 
 **[Demo video](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)): the problem,
@@ -223,7 +224,7 @@ testnet site, a tampering attempt that the verifier catches, a file check, and a
 
 ![Results of the testnet olympiad recomputed in the browser](docs/design/new-results.jpg)
 
-## What was made when, and by whom
+## 9. Work before the event, reused parts and AI
 
 - Design decisions, code and texts were written with AI assistants, directed and checked by the team: Claude by
   Anthropic for the protocol and the app, Codex by OpenAI for an earlier look of the site and the logo.

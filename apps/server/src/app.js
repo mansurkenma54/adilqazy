@@ -94,7 +94,7 @@ const bearer = (request) => TOKEN.exec(request.headers.authorization ?? '')?.[1]
  */
 export function createHandler({
   world: mainWorld, example = null, simulation = false, trustProxy = false, createCode = '', submitLimit = 10,
-  createLimit = 20, liveUrl = '', publicPracticeLimit = 0, log = console,
+  createLimit = 20, liveUrl = '', publicPracticeLimit = 0, unlisted = [], log = console,
 }) {
   const limitSubmit = limiter(submitLimit, 60 * 60_000);
   const limitCreate = limiter(createLimit, 60 * 60_000);
@@ -127,7 +127,7 @@ export function createHandler({
       practiceEnabled: !simulation && publicPracticeLimit > 0,
       practiceAvailable: !simulation && world.contests.publicPracticeAvailable(publicPracticeLimit),
     }),
-    'GET /api/olympiads': ({ world }) => world.contests.list(),
+    'GET /api/olympiads': ({ world }) => world.contests.list().filter(({ id }) => !unlisted.includes(id)),
     'GET /api/example': () => {
       if (!example) throw new UserError('not-found', 404);
       return example;

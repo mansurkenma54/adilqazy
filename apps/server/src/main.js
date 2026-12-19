@@ -24,7 +24,8 @@ async function onZcash() {
 const options = env.CHAIN === 'simulation' ? await simulation() : await onZcash();
 const host = env.HOST ?? '127.0.0.1';
 const app = createApp({ ...options, trustProxy: env.TRUST_PROXY === '1', createCode: env.CREATE_CODE,
-  publicPracticeLimit: Number(env.PUBLIC_PRACTICE_LIMIT ?? 0) });
+  publicPracticeLimit: Number(env.PUBLIC_PRACTICE_LIMIT ?? 0),
+  unlisted: (env.UNLISTED_OLYMPIADS ?? '').split(',').map((s) => s.trim()).filter(Boolean) });
 let port = Number(env.PORT ?? 3000);
 app.on('listening', () => console.log(`SealScore (${options.world.chain.network}) is ready. Open http://${host}:${port}`));
 app.on('error', (error) => {
