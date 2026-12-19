@@ -60,4 +60,4 @@ and may publish a code instead of a name.
   server and never accept such a state.
 - If `CREATE_CODE` is set, creating an olympiad needs that code, so strangers cannot spend the operator's coins.
 - An operator may enable a limited number of public, explicitly marked practice olympiads with
-  `PUBLIC_PRACTICE_LIMIT`. Public starts are rate-limited and consume a persistent quota. The normal organizer code still protects arbitrary contests.
+  `PUBLIC_PRACTICE_LIMIT`. Public starts are rate-limited and consume a persistent quota. The normal organiser code still protects arbitrary contests.

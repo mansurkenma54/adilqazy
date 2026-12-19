@@ -5,7 +5,7 @@ supports the v2 and latest record formats. The initial experimental formats furt
 
 ## Current example — auditable appeal receipts, 19 December 2026 (UTC)
 
-Olympiad `d870f59236e9c4f5`: seven test works, eight separate signing keys, a sealed appeal request, and a signed appeal decision. A scripted organizer and participant, one independently signing test judge and seven marked practice judges exercised the deployed live testnet service. The task attachment hash matched its exact bytes. The server refused early publication, the original submission verified, and the changed copy was rejected. All ten integrity checks passed, including appeal-request accounting. A fresh viewing-only wallet independently read all 22 records at tip 4761418 and returned ten successful integrity checks, one additional successful appeal-receipt inclusion check, and `Everything matches.`
+Olympiad `d870f59236e9c4f5`: seven test works, eight separate signing keys, a sealed appeal request, and a signed appeal decision. A scripted organiser and participant, one independently signing test judge and seven marked practice judges exercised the deployed live testnet service. The task attachment hash matched its exact bytes. The server refused early publication, the original submission verified, and the changed copy was rejected. All ten integrity checks passed, including appeal-request accounting. A fresh viewing-only wallet independently read all 22 records at tip 4761418 and returned ten successful integrity checks, one additional successful appeal-receipt inclusion check, and `Everything matches.`
 
 Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json). The example [appeal receipt](examples/testnet-appeal-receipt.json) can also be checked using `bash deploy/check.sh examples/testnet-olympiad.json examples/testnet-appeal-receipt.json`. Live result: https://168-107-88-143.sslip.io/#/o/d870f59236e9c4f5. Draw block: 4761396.
 
@@ -25,7 +25,7 @@ Data: [examples/testnet-olympiad.json](examples/testnet-olympiad.json). The exam
 ## Earlier example — appeal-window verification, 18 December 2026 (UTC)
 
 Olympiad `170fb1986ec81f98`: seven test works, eight separate signing keys, a signed appeal decision and an explicit
-`APPEALS` commitment. The run took place against the live testnet API using a scripted organizer, participant and one
+`APPEALS` commitment. The run took place against the live testnet API using a scripted organiser, participant and one
 externally signing test judge, plus the same seven practice judges provided by the app. The sealed rules mark it as practice.
 
 - An attempt to publish the result during the 60-second practice appeal window was rejected by the live server.
