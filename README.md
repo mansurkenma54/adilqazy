@@ -17,7 +17,7 @@ records using the published viewing key.
 2. Open [verified results](https://168-107-88-143.sslip.io/#/example). Raise a score in the tamper panel and watch the verifier reject the altered copy. Restore the original.
 3. Inspect the [real transactions and independent verification instructions](PROOF.md), or run the [instant sandbox](https://sealscore.vercel.app/) for the full organizer, participant and judge workflow.
 
-![SealScore dashboard with real testnet records](docs/design/new-home.jpg)
+![SealScore: olympiad results anyone can check](docs/sealscore-poster.png)
 
 ## 1. Team
 
