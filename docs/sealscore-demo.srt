@@ -1,151 +1,103 @@
 1
-00:00:00,800 --> 00:00:05,540
-Every year, thousands of students in Kazakhstan sit school and city olympiads.
+00:00:00,600 --> 00:00:07,496
+This olympiad really ran on the Zcash testnet: seven works, eight judges, twenty-two shielded records.
 
 2
-00:00:05,790 --> 00:00:09,596
-And every year, someone asks the same question: were the results fair?
+00:00:07,646 --> 00:00:11,051
+Now I play a dishonest organiser, and raise one score.
 
 3
-00:00:10,496 --> 00:00:13,590
-Today, participants simply have to trust the organiser.
+00:00:11,201 --> 00:00:17,747
+The browser rechecks the whole result against Zcash. Two checks fail, and it says exactly what changed.
 
 4
-00:00:13,840 --> 00:00:16,536
-That the work being judged is the work they handed in.
+00:00:17,897 --> 00:00:21,626
+This is SealScore: olympiad results that anyone can check.
 
 5
-00:00:16,786 --> 00:00:18,736
-That the jury was not picked for someone.
+00:00:22,426 --> 00:00:26,701
+Today, olympiad participants simply have to trust the organiser.
 
 6
-00:00:18,987 --> 00:00:21,257
-That no score was changed afterwards.
+00:00:26,851 --> 00:00:31,681
+That the judged work is the one they handed in. That the jury was not picked for someone.
 
 7
-00:00:21,507 --> 00:00:23,788
-And that the judges never knew whose work it was.
+00:00:31,831 --> 00:00:36,150
+That no score was changed later, and that judges never knew whose work it was.
 
 8
-00:00:24,037 --> 00:00:26,105
+00:00:36,300 --> 00:00:38,264
 None of this can be checked from the outside.
 
 9
-00:00:27,005 --> 00:00:29,262
-SealScore turns that trust into checks.
+00:00:39,064 --> 00:00:46,090
+SealScore turns each promise into a signed record in a shielded Zcash memo, written before the next step can start.
 
 10
-00:00:29,513 --> 00:00:35,727
-Every step of the olympiad is sealed into Zcash as a signed, shielded record, before the next step can begin.
+00:00:46,240 --> 00:00:50,815
+First, the rules, the judges' public keys and the hidden task are sealed.
 
 11
-00:00:36,627 --> 00:00:41,598
-First, the organiser seals the rules, the judges' public keys, and a hidden task.
+00:00:50,965 --> 00:00:55,951
+Each work is hashed in the participant's browser, and the participant keeps a receipt.
 
 12
-00:00:41,848 --> 00:00:47,415
-Each participant's browser hashes their file. Only the seal goes on chain, and they keep a receipt.
+00:00:56,101 --> 00:01:02,843
+When submissions close, the hash of a block nobody could predict draws three judges for every work.
 
 13
-00:00:47,665 --> 00:00:53,078
-When submissions close, the hash of a future block, which nobody can predict, draws the jury.
+00:01:02,993 --> 00:01:09,927
+Judges see only a code. They sign their scores with a key that never leaves their browser, and seal them before any score is opened.
 
 14
-00:00:53,328 --> 00:00:57,976
-Judges see codes instead of names, and seal their scores before anyone else's are revealed.
-
-15
-00:00:58,226 --> 00:01:01,720
+00:01:10,077 --> 00:01:14,434
 The median counts, so one unfair judge cannot pull a result.
 
+15
+00:01:14,584 --> 00:01:21,035
+An appeal is sealed too, and answered by a different judge with a signed reason. The old score stays on the record.
+
 16
-00:01:01,969 --> 00:01:05,892
-An appeal goes to a different drawn judge, and the old score stays on the record.
+00:01:21,835 --> 00:01:29,206
+Why Zcash? On a transparent chain, anyone could watch works arrive and scores come in, while the olympiad is still running.
 
 17
-00:01:06,792 --> 00:01:11,260
-Why Zcash? Because these records must be public later, but private now.
+00:01:29,356 --> 00:01:35,499
+Shielded memos keep every record private. At the end, the olympiad publishes its viewing key.
 
 18
-00:01:11,510 --> 00:01:16,021
-On a transparent chain, anyone could count the submissions and watch the scores arrive.
+00:01:35,649 --> 00:01:41,651
+With it, anyone can read every record. Nobody can spend, and other olympiads stay closed.
 
 19
-00:01:16,271 --> 00:01:19,930
-With shielded memos, outsiders see nothing while the contest runs.
+00:01:42,451 --> 00:01:50,588
+Here is the live site. This is a real participant receipt. The original file matches its seal in a mined testnet block.
 
 20
-00:01:20,180 --> 00:01:24,806
-Each olympiad has its own address. When it ends, its viewing key is published.
+00:01:50,738 --> 00:01:53,393
+Change one character, and it is rejected.
 
 21
-00:01:25,056 --> 00:01:29,972
-Everyone can read every record. Nobody can spend. Other olympiads stay closed.
+00:01:53,543 --> 00:02:00,359
+Every stage has its own transaction. The block explorer sees no amounts, no addresses and no memos.
 
 22
-00:01:30,872 --> 00:01:35,593
-Under the hood, each judge signs in their own browser, with a key the server never sees.
+00:02:01,159 --> 00:02:08,389
+Under the hood, a Node.js server with zero dependencies batches up to ten memos per transaction through a spend wallet.
 
 23
-00:01:35,843 --> 00:01:42,249
-A dependency-free Node.js server queues the records, and writes up to ten per shielded transaction through zecd.
+00:02:08,539 --> 00:02:15,572
+A separate watch-only wallet reads them back with viewing keys. One shared verifier runs in the browser and on the command line.
 
 24
-00:01:42,499 --> 00:01:45,966
-A second wallet holds only viewing keys, and reads them back.
+00:02:16,372 --> 00:02:26,764
+And you don't have to trust our server at all. One command creates its own viewing-only wallet, reads the twenty-two records straight from the testnet, and recomputes all ten checks.
 
 25
-00:01:46,215 --> 00:01:49,426
-The same verifier runs in the browser and on the command line.
+00:02:27,564 --> 00:02:35,671
+Zcash cannot make a judge fair, and our server still knows who wrote what. But every unfair step becomes visible, and provable.
 
 26
-00:01:50,326 --> 00:01:52,775
-This is the live server on the Zcash testnet.
-
-27
-00:01:53,026 --> 00:01:58,962
-This olympiad really ran: twenty-one records, seven works, eight judges, each one in a mined block.
-
-28
-00:01:59,211 --> 00:02:05,092
-Every transaction is fully shielded. The explorer sees no amounts, no senders, and no memos.
-
-29
-00:02:05,992 --> 00:02:11,799
-Anyone can recheck the result. The browser recomputes the whole olympiad: nine of nine checks pass.
-
-30
-00:02:12,049 --> 00:02:16,112
-Now let's cheat, the way a dishonest organiser would, and raise one score.
-
-31
-00:02:16,363 --> 00:02:19,530
-The check fails at once, and says exactly what changed.
-
-32
-00:02:20,430 --> 00:02:25,710
-A participant can check their own work too. The original file matches the seal mined on testnet.
-
-33
-00:02:25,960 --> 00:02:28,517
-Change a single character, and it is rejected.
-
-34
-00:02:29,416 --> 00:02:31,539
-And you don't have to trust our server at all.
-
-35
-00:02:31,789 --> 00:02:38,013
-One command creates a fresh viewing-only wallet, reads the records straight from the testnet, and recomputes everything.
-
-36
-00:02:38,913 --> 00:02:43,523
-Zcash cannot make a judge fair. But it makes every unfair step visible, and provable.
-
-37
-00:02:44,424 --> 00:02:47,651
-SealScore. Olympiad results anyone can check.
-
-38
-00:02:47,901 --> 00:02:51,108
-Open source, and running live on the Zcash testnet today.
+00:02:36,471 --> 00:02:40,738
+SealScore. Open source, and running live on the Zcash testnet today.
