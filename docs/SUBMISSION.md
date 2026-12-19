@@ -8,7 +8,7 @@ Everything needed for the Zcash Build Weekend Kazakhstan 2026 form at https://bu
 | Category | III. Records & Verification |
 | GitHub repository | https://github.com/mansurkenma54/adilqazy |
 | Commit | the full hash of the final commit on `main` (`git rev-parse HEAD`) |
-| Demo video | [docs/sealscore-demo.mp4](sealscore-demo.mp4), 2:44, 10 MB, English narration and [subtitles](sealscore-demo.srt) |
+| Demo video | [docs/sealscore-demo.mp4](sealscore-demo.mp4), 2:44, 14 MB, English narration, music and sound generated in code, and [subtitles](sealscore-demo.srt) |
 | Telegram demo post | posted in https://t.me/zcashkz/595, link to that message |
 | Live Zcash testnet | https://168-107-88-143.sslip.io |
 | Instant sandbox | https://sealscore.vercel.app |

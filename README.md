@@ -218,11 +218,11 @@ quota is configurable with `PUBLIC_PRACTICE_LIMIT`; it is disabled by default wh
 (comma-separated ids) hides early test runs from the public list; they stay open by direct link.
 Judges can also run the complete creation workflow instantly from https://sealscore.vercel.app, or run it locally.
 
-**[Demo video, 2:44, 1080p, 10 MB](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)). It opens
+**[Demo video, 2:44, 1080p, 14 MB](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)). It opens
 on the real testnet olympiad, raises one score as a dishonest organiser would and shows the verifier reject it.
 Then: the problem, how an olympiad runs (with its real block heights), why it needs shielded memos and viewing keys,
 a real receipt checked on the live site, the block explorer view, the architecture, and a real run of
-`deploy/check.sh` (22 records, 10 of 10 checks, 17.6 s). Narration is synthetic (Microsoft neural voice); every
+`deploy/check.sh` (22 records, 10 of 10 checks, 17.6 s). Narration is synthetic (Microsoft neural voice); the music and sound effects are synthesised in code; every
 screen and number is from the live system.
 
 ![Results of the testnet olympiad recomputed in the browser](docs/design/new-results.jpg)
