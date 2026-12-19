@@ -30,6 +30,18 @@ function proof(example) {
     h('details', h('summary', t.proofTimeline), h('ol.records', rows)));
 }
 
+/** The stages of the real olympiad, in the blocks that hold them. */
+function chain(example) {
+  const order = [['RULES', 'TASK'], ['ENTRY'], ['CLOSE'], ['BALLOT'], ['APPEALS'], ['REQUEST'], ['FIX'], ['RESULT']];
+  const stages = order.map((types) => example.records.filter((r) => types.includes(r.memo.split(' ')[1])))
+    .map((found, i) => found.length && { type: order[i][0], count: order[i].length > 1 ? 1 : found.length, ...found[0] }).filter(Boolean);
+  const first = stages[0].height, last = stages.at(-1).height;
+  return h('ol.chain', { style: `--n:${stages.length}`, 'aria-label': t.proofTimeline },
+    h('p.chain-title', h('span', h('strong', t.chainTitle)), h('span', t.chainBlocks(first, last))),
+    stages.map((s, i) => h('li', { style: `--i:${i}` }, h('a', { href: EXPLORER + s.txid, target: '_blank', rel: 'noopener noreferrer', title: t.openExplorer },
+      h('span.stage-name', t.stageShort[s.type], s.count > 1 ? ` ×${s.count}` : ''), h('span.stage-block', t.inBlock(s.height))))));
+}
+
 function liveChallenge(sample) {
   const preview = h('p.proof-file', h('span.proof-filename', icon('file'), sample.name),
     h('span.mono', `SHA-256 ${sample.receipt.fileHash.slice(0, 12)}…`));
@@ -97,7 +109,7 @@ export async function home() {
         h('div.actions', h('a.button.sun', { href: '#/example' }, icon('shield'), t.proofOpen),
           h('a.button', { href: '#/new' }, icon('plus'), t.heroCreate)),
         h('p.hint', t.heroEvidence)),
-      sample ? liveChallenge(sample) : example && proof(example))),
+      sample ? liveChallenge(sample) : example && proof(example)), example && chain(example)),
     h('div.page.wide.stack',
       example && sample && proof(example),
       h('section.explore-grid',

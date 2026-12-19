@@ -32,6 +32,8 @@ export const ru = {
     RULES: 'Правила и судьи запечатаны', TASK: 'Задача запечатана', ENTRY: 'Работа запечатана', CLOSE: 'Список работ запечатан',
     BALLOT: 'Баллы судьи запечатаны', APPEALS: "Открыт срок апелляций", FIX: 'Ответ на апелляцию', RESULT: 'Итог запечатан',
   },
+  chainTitle: 'Эта олимпиада по этапам в блоках тестовой сети Zcash', chainBlocks: (a, b) => `Блоки ${a.toLocaleString('ru')} – ${b.toLocaleString('ru')}`,
+  stageShort: { RULES: 'Правила + задание', ENTRY: 'Работы', CLOSE: 'Приём закрыт', BALLOT: 'Оценки', APPEALS: 'Окно', REQUEST: 'Апелляция', FIX: 'Ответ', RESULT: 'Итог' },
   recordStatus: { queued: 'В очереди', sending: 'Отправляется', sent: 'Ждёт блок' },
   inBlock: (n) => `Блок ${num(n)}`, openExplorer: 'Открыть транзакцию в обозревателе блоков',
   noRecords: 'В Zcash пока ничего не записано.',

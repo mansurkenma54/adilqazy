@@ -25,6 +25,8 @@ export const kk = {
     RULES: 'Ереже мен төрешілер мөрленді', TASK: 'Есеп мөрленді', ENTRY: 'Жұмыс мөрленді', CLOSE: 'Жұмыстар тізімі мөрленді',
     BALLOT: 'Төреші ұпайлары мөрленді', APPEALS: "Апелляция мерзімі ашылды", FIX: 'Апелляцияға жауап', RESULT: 'Қорытынды мөрленді',
   },
+  chainTitle: 'Бұл олимпиада кезең-кезеңімен Zcash тест желісінің блоктарында', chainBlocks: (a, b) => `${a.toLocaleString('kk')} – ${b.toLocaleString('kk')} блоктар`,
+  stageShort: { RULES: 'Ереже + тапсырма', ENTRY: 'Жұмыстар', CLOSE: 'Қабылдау жабылды', BALLOT: 'Бағалар', APPEALS: 'Терезе', REQUEST: 'Апелляция', FIX: 'Жауап', RESULT: 'Нәтиже' },
   recordStatus: { queued: 'Кезекте', sending: 'Жіберілуде', sent: 'Блокты күтуде' },
   inBlock: (n) => `${num(n)} блок`, openExplorer: 'Транзакцияны блок шолғышында ашу',
   noRecords: 'Zcash-қа әзірге ештеңе жазылған жоқ.',

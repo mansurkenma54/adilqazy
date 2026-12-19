@@ -26,6 +26,8 @@ export const en = {
     RULES: 'Rules and judges sealed', TASK: 'Task sealed', ENTRY: 'Work sealed', CLOSE: 'List of works sealed',
     BALLOT: 'Judge’s scores sealed', APPEALS: "Appeal window opened", REQUEST: 'Appeal request sealed', FIX: 'Appeal answered', RESULT: 'Result sealed',
   },
+  chainTitle: 'This olympiad, stage by stage, in Zcash testnet blocks', chainBlocks: (a, b) => `Blocks ${a.toLocaleString('en')} – ${b.toLocaleString('en')}`,
+  stageShort: { RULES: 'Rules + task', ENTRY: 'Works', CLOSE: 'Closed', BALLOT: 'Scores', APPEALS: 'Window', REQUEST: 'Appeal', FIX: 'Answer', RESULT: 'Result' },
   recordStatus: { queued: 'In the queue', sending: 'Sending', sent: 'Waiting for a block' },
   inBlock: (n) => `Block ${n.toLocaleString('en')}`, openExplorer: 'Open the transaction in a block explorer',
   noRecords: 'Nothing is written to Zcash yet.',
