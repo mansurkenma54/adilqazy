@@ -7,6 +7,7 @@ import { pick, points, t } from './i18n.js';
 import { places } from './places.js';
 import { computeTricks } from './tricks.js';
 import { download, icon, now, page } from './ui.js';
+import { en } from './words-en.js';
 
 /** The same verifier as the command line. The block hash comes with the data, and the verifier compares it. */
 export const verify = ({ bundle, records, blockHash, blockTimes }) => verifyContest({
@@ -25,12 +26,13 @@ export const verify = ({ bundle, records, blockHash, blockTimes }) => verifyCont
 const judgeName = (bundle, id) => bundle.judges.find((j) => j.id === id)?.name ?? id;
 
 function report({ ok, checks, unopened }, bundle) {
+  const label = (id, index) => (t.checks[id] ?? en.checks[id] ?? [id, id])[index];
   return h(`div.verdict.${ok ? 'good' : 'bad'}`, icon(ok ? 'check' : 'alert'), h('div.stack.tight',
     h('h2', ok ? t.verifiedTitle : t.brokenTitle), h('p', t.checksCount(checks.filter((c) => c.ok).length, checks.length)),
     unopened.length > 0 && h('p.error', t.unopened(unopened.map((id) => judgeName(bundle, id)).join(', '))),
-    checks.filter((c) => !c.ok).map((c) => h('p', h('strong', t.checks[c.id][1]))),
+    checks.filter((c) => !c.ok).map((c) => h('p', h('strong', label(c.id, 1)), ' — ', c.detail)),
     h('details', h('summary', t.whatChecked), h('ul.checks', checks.map((c) => h(`li.${c.ok ? 'yes' : 'no'}`,
-      icon(c.ok ? 'check' : 'close'), t.checks[c.id][c.ok ? 0 : 1]))))));
+      icon(c.ok ? 'check' : 'close'), label(c.id, c.ok ? 0 : 1)))))));
 }
 
 function standings(bundle, original, mineSeal) {
@@ -67,6 +69,13 @@ function corrections(bundle) {
     t.changedFrom(c.before, c.score), `. ${t.judgeSaid(judgeName(bundle, c.judge))} ${c.reason}`, h('p.hint', `${t.argument} ${c.argument}`)))));
 }
 
+function unanswered(bundle) {
+  if (!bundle.unanswered?.length) return null;
+  return h('section.panel.stack', h('h2', t.unansweredAppeals), h('p.hint', bundle.rules.appealRecords ? t.unansweredVerified : t.unansweredLegacy),
+    h('ul.plain', bundle.unanswered.map((a) => h('li', h('strong', bundle.authors.find((person) => person.entry === a.entry)?.name ?? '?'),
+      ` · ${pick(bundle.rules.criteria[a.criterion]?.name)}`, h('p.hint', a.argument)))));
+}
+
 export async function resultsView(data, { mine, isExample = false } = {}) {
   const status = h('div', { tabindex: -1 });
   const board = h('div.stack');
@@ -92,7 +101,7 @@ export async function resultsView(data, { mine, isExample = false } = {}) {
   return h('div.stack',
     status, board,
     own && h('p.state' + (inResult ? '.good' : '.warn'), icon(inResult ? 'check' : 'alert'), inResult ? t.ownInResult : t.ownMissing),
-    tamper, corrections(data.bundle), await sheets(data.bundle),
+    tamper, corrections(data.bundle), unanswered(data.bundle), await sheets(data.bundle),
     h('section.panel.stack', h('h2', data.viewing ? t.ownCheckTitle : t.sandboxExportTitle),
       h('p', data.viewing ? t.ownCheckText : t.sandboxExportText),
       data.viewing && h('pre', 'bash deploy/check.sh sealscore-results.json'),

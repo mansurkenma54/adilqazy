@@ -25,7 +25,12 @@ function scores(view, token, refresh) {
           h('strong', c.before === c.final ? String(c.final) : [h('s', String(c.before)), ' → ', String(c.final)])),
         h('ul.given', c.given.map((g) => h('li', h('strong', String(g.value)), ' ', g.reason))),
         appealed && h('div.appeal', h('p', h('strong', t.yourAppeal), ' ', c.argument),
-          h('p', h('strong', t.answerLabel), ' ', c.answer ?? t.waitingAnswer)),
+          h('p', h('strong', t.answerLabel), ' ', c.answer ?? t.waitingAnswer),
+          c.request && h('div.stack.tight', h('p.state' + (c.requestRecord.status === 'mined' ? '.good' : ''),
+            icon(c.requestRecord.status === 'mined' ? 'check' : 'time'), c.requestRecord.status === 'mined'
+              ? t.appealReceiptConfirmed(c.requestRecord.height) : t.appealReceiptPending),
+            h('button.button.small.quiet', { type: 'button', onclick: () => download('sealscore-appeal-receipt.json', c.request) },
+              icon('download'), t.saveAppealReceipt))),
         !appealed && view.stage === 'appeals' && (!view.appealUntil || Date.now() < view.appealUntil) && h('details', h('summary', t.appealOpen),
           h('div.stack.tight', field(t.appealLabel, text, t.appealHint), send, error)));
     }));

@@ -22,12 +22,12 @@ export async function setLanguage(code) {
   if (!known(code)) return;
   WORDS[code] ??= await LOAD[code]();
   use(code);
-  try { localStorage.setItem('lang', code); } catch { /* this page only */ }
+  try { localStorage.setItem('sealscore-language', code); } catch { /* this page only */ }
 }
 
 // English unless the visitor chose another language on this site before.
 try {
-  const saved = localStorage.getItem('lang');
+  const saved = localStorage.getItem('sealscore-language');
   if (known(saved) && saved !== 'en') { WORDS[saved] = await LOAD[saved](); use(saved); }
 } catch { /* no storage or no network: stay in English */ }
 

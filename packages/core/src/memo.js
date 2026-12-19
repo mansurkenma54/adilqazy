@@ -14,6 +14,7 @@ const FIELDS = {
   CLOSE: { count: COUNT, hash: HASH },
   BALLOT: { judge: ID, seal: HASH },
   APPEALS: { hash: HASH },
+  REQUEST: { seal: HASH },
   FIX: { judge: ID, seal: HASH },
   RESULT: { hash: HASH },
 };

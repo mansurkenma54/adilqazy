@@ -21,6 +21,9 @@ export const taskHash = (text) => fingerprint('task', text);
 export const openedBallotsHash = (ballots) => fingerprint('appeals', [...ballots]
   .sort((a, b) => a.judge.localeCompare(b.judge)));
 
+/** The participant's request is committed separately from the judge's answer. */
+export const appealData = ({ entrySeal, criterion, argument }) => ({ entrySeal, criterion, argument });
+
 const same = (a, b) => canonical(a) === canonical(b);
 const distinct = (list) => new Set(list).size === list.length;
 
@@ -121,6 +124,7 @@ export async function verifyContest({ bundle, records: raw, blockHash, blockTime
       const result = one('RESULT');
       need(appeal.height > Math.max(...heights('BALLOT')), 'appeals opened before scores were sealed');
       need(Math.min(Infinity, ...heights('FIX')) > appeal.height, 'a correction came before appeals opened');
+      need(heights('REQUEST').every((height) => height > appeal.height && height < result.height), 'an appeal request is outside the recorded appeal phase');
       need(result.height > appeal.height, 'the result came before appeals opened');
       const openedAt = await blockTime(appeal.height);
       const finishedAt = await blockTime(result.height);
@@ -243,6 +247,32 @@ export async function verifyContest({ bundle, records: raw, blockHash, blockTime
     need((await fingerprint('result', places)) === one('RESULT').hash, 'the result was changed');
   });
 
+  if (rules.appealRecords) await check('requests', async () => {
+    const requests = bundle.requests;
+    const recorded = all('REQUEST');
+    need(Array.isArray(requests) && requests.length === recorded.length, 'a request is missing or was added');
+    const key = (a) => `${a.entry}|${a.criterion}`;
+    need(distinct(requests.map(key)) && distinct(recorded.map((r) => r.seal)), 'a request is repeated');
+    const pending = [];
+    for (const request of requests) {
+      need(entries.some((e) => e.id === request.entry && e.seal === request.entrySeal) && Number.isInteger(request.criterion)
+        && request.criterion >= 0 && request.criterion < rules.criteria.length
+        && typeof request.argument === 'string' && request.argument.trim(), 'invalid appeal request');
+      const value = await seal('appeal-request', contest, appealData(request), request.nonce);
+      need(value === request.seal && recorded.some((r) => r.seal === value), 'an appeal request was changed');
+      const correction = corrections.find((c) => key(c) === key(request));
+      if (correction) {
+        need(correction.argument === request.argument, 'the answer references another appeal');
+        const value = await seal('fix', contest, correctionData(correction, codes, entries.find((e) => e.id === correction.entry).fileHash), correction.nonce);
+        need(all('FIX').some((r) => r.seal === value && r.height >= recorded.find((r) => r.seal === request.seal).height), 'an answer preceded its request');
+      } else pending.push({ entry: request.entry, criterion: request.criterion, argument: request.argument });
+    }
+    need(corrections.every((c) => requests.some((r) => key(r) === key(c))), 'a correction has no request');
+    need(Array.isArray(bundle.unanswered) && same(pending.map(key).sort(), bundle.unanswered.map(key).sort())
+      && pending.every((p) => bundle.unanswered.some((a) => same(a, p))), 'unanswered appeals were changed');
+    return String(requests.length);
+  });
+
   return { ok: checks.every((c) => c.ok), contest, checks, unopened: bundle.unopened ?? [] };
 }
 
@@ -260,8 +290,10 @@ export const correctionData = (c, codes, file) => ({
 /** Participant's check: is this exactly the file that was sealed, and when? */
 export async function verifyReceipt({ receipt, file, records: raw }) {
   const contest = await contestIdFor(receipt.contestKey);
+  const fileHash = await sha256(file);
+  if (receipt.fileHash !== undefined && receipt.fileHash !== fileHash) return { ok: false, reason: 'changed' };
   const value = await seal('entry', contest, {
-    fileHash: await sha256(file), authorHash: receipt.authorHash, version: receipt.version,
+    fileHash, authorHash: receipt.authorHash, version: receipt.version,
   }, receipt.nonce);
   if (value !== receipt.seal) return { ok: false, reason: 'changed' };
   const records = await readRecords(raw, receipt.contestKey, []);
@@ -278,3 +310,14 @@ export async function verifyReceipt({ receipt, file, records: raw }) {
 export const receiptInResult = ({ receipt, bundle }) =>
   receipt.contestKey === bundle.contestKey && bundle.entries.some((e) =>
     e.seal === receipt.seal && e.fileHash === receipt.fileHash && e.authorHash === receipt.authorHash);
+
+/** A saved appeal receipt can be checked against the opened data and authentic records. */
+export async function verifyAppealReceipt({ receipt, bundle, records: raw }) {
+  if (receipt.contestKey !== bundle.contestKey || !bundle.rules.appealRecords || !Array.isArray(bundle.requests)
+    || !/^[0-9a-f]{64}$/.test(receipt.nonce ?? '')) return false;
+  const contest = await contestIdFor(receipt.contestKey);
+  const value = await seal('appeal-request', contest, appealData(receipt), receipt.nonce);
+  const records = await readRecords(raw, receipt.contestKey, []);
+  return value === receipt.seal && bundle.requests.some((request) => request.seal === value)
+    && records.some((record) => record.type === 'REQUEST' && Number.isInteger(record.height) && record.seal === value);
+}

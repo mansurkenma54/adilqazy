@@ -6,6 +6,13 @@ import { h } from './dom.js';
 import { t } from './i18n.js';
 import { action, download, errorBox, field, icon, page } from './ui.js';
 
+export async function inspectReceipt(parsed, bytes) {
+  const { records, network, source } = await api.find(await contestIdFor(parsed.contestKey), parsed.seal);
+  if (parsed.network && parsed.network !== network) throw new Error('receipt-network');
+  const result = await verifyReceipt({ receipt: parsed, file: bytes, records });
+  return { result, network, source };
+}
+
 export async function check() {
   const receipt = h('input', { type: 'file', accept: '.json,application/json' });
   const file = h('input', { type: 'file' });
@@ -18,9 +25,7 @@ export async function check() {
     h('div.actions', run), error);
   async function inspect(parsed, bytes) {
     answer.replaceChildren();
-    const { records, network, source } = await api.find(await contestIdFor(parsed.contestKey), parsed.seal);
-    if (parsed.network && parsed.network !== network) throw new Error('receipt-network');
-    const result = await verifyReceipt({ receipt: parsed, file: bytes, records });
+    const { result, network, source } = await inspectReceipt(parsed, bytes);
     const [title, message] = result.ok
       ? [t.sameTitle, network === 'testnet' ? t.sameText(result.height) : t.sameSimulation(result.height)]
       : t.checkFail[result.reason];

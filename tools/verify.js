@@ -5,7 +5,7 @@
 // With a receipt it also checks that this participant's work is in the result.
 
 import { readFile } from 'node:fs/promises';
-import { receiptInResult, verifyContest } from '../packages/core/src/index.js';
+import { receiptInResult, verifyAppealReceipt, verifyContest } from '../packages/core/src/index.js';
 import { Zecd } from '../packages/zecd/src/client.js';
 
 const MEANING = {
@@ -18,6 +18,7 @@ const MEANING = {
   scores: 'scores are the ones the judges signed',
   corrections: 'every changed score has a signed reason',
   result: 'places follow from the scores',
+  requests: 'all recorded appeal requests and their status are accounted for',
 };
 
 const wait = process.argv[2] === '--wait';
@@ -58,8 +59,10 @@ for (const check of checks) {
 if (unopened.length) console.log(`\nNOTE ${unopened.length} judge(s) have no opened scores: ${unopened.join(', ')}. Ask them why.`);
 let mine = true;
 if (receiptPath) {
-  mine = receiptInResult({ receipt: JSON.parse(await readFile(receiptPath, 'utf8')), bundle });
-  console.log(`${mine ? 'OK  ' : 'FAIL'} the work from the receipt is in this result`);
+  const receipt = JSON.parse(await readFile(receiptPath, 'utf8'));
+  const appeal = Object.hasOwn(receipt, 'entrySeal');
+  mine = appeal ? await verifyAppealReceipt({ receipt, bundle, records }) : receiptInResult({ receipt, bundle });
+  console.log(`${mine ? 'OK  ' : 'FAIL'} the ${appeal ? 'appeal' : 'work'} from the receipt is in this result`);
 }
 console.log(ok && mine ? '\nEverything matches.' : '\nThe published results do not match Zcash.');
 process.exitCode = ok && mine ? 0 : 1;

@@ -29,6 +29,7 @@ ADIL1 <TYPE> <contest id> <fields...> <signature of everything before it>
 | `CLOSE` | count, hash | contest | `fingerprint("list", [{id, version, seal}])` sorted by id |
 | `BALLOT` | judge id, seal | that judge | `seal("ballot", …, {judge, scores: [{code, file, values, reasons}]})` |
 | `APPEALS` | hash | contest | `fingerprint("appeals", ballots)` with opened ballots sorted by judge id |
+| `REQUEST` | seal | contest | `seal("appeal-request", …, {entrySeal, criterion, argument})` |
 | `FIX` | judge id, seal | that judge | `seal("fix", …, {code, file, argument, criterion, before, score, reason})` |
 | `RESULT` | hash | contest | `fingerprint("result", places)` |
 
@@ -66,6 +67,15 @@ id and key. Each judge's key pair is made in the judge's browser; only the publi
 For new contests, the appeal window is at least 24 hours (60 seconds for marked practice contests). It begins
 after the `APPEALS` record is mined and sufficiently confirmed. Requests received after the window are rejected.
 
+New rules include `appealRecords: true`. The server commits each accepted appeal with a separate, randomly salted
+`REQUEST` memo, linking it to the participant's already sealed entry. The request and answer may be included in
+the same block; the answer must never precede the request. Every request must follow the appeal-window anchor and
+precede the result. The published bundle must include each opened request and salt, the signed correction when
+answered, or an explicit unanswered status. The verifier rejects added, missing, modified or duplicated requests
+and checks that the correction refers to the same argument. A participant may save the request receipt and later
+pass it to `deploy/check.sh` as the optional second argument. Earlier results without this rule flag retain their
+original verification behavior.
+
 ## The draw
 
 `seed = HMAC(draw secret, "draw|" + block hash)`. The draw secret was sealed in `RULES`, so the organiser cannot
@@ -99,8 +109,8 @@ the organiser. A verifier cannot tell whether a judge refused or was left out, s
 ## Publishing and checking
 
 After `RESULT` is mined, the organiser publishes the opened data and the viewing key of the contest's address.
-A verifier reads the records with that key and makes nine checks: rules, task, order, works, names, draw,
-scores, corrections, result. They are in [verify.js](packages/core/src/verify.js). Every published field that a check
+A verifier reads the records with that key and checks rules, task, order, works, names, draw,
+scores, corrections, result, and all recorded appeal requests when required by the sealed rules. They are in [verify.js](packages/core/src/verify.js). Every published field that a check
 covers is recomputed and compared, including the jury, the reserves and the draw block.
 
 The answer is only as good as the source of the records, the block hash and block timestamps. Take them from your own node or wallet, as

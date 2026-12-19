@@ -6,7 +6,7 @@
 // People reach it with private links. The database keeps only hashes of their tokens.
 
 import {
-  assertRules, assertScores, computeResult, contestIdFor, correctionData, createMemo, createSigner,
+  appealData, assertRules, assertScores, computeResult, contestIdFor, correctionData, createMemo, createSigner,
   drawAppealJudge, drawCodes, drawJury, fingerprint, isSignedBy, listHash, MAX_SCORE, openedBallotsHash, parseMemo, randomHex, rulesHash,
   seal, sha256, shortGroups, taskHash,
 } from '../../../packages/core/src/index.js';
@@ -227,7 +227,7 @@ export class Contests {
         // A small registry works whole. In a large one a third stays in reserve, so nobody knows the jury in advance.
         jurySize: judges.length <= 12 ? judges.length : Math.max(open.perEntry, Math.ceil(judges.length * 2 / 3)),
         judgingHours: open.judgingHours, closesAt: open.closesAt ?? null,
-        appealSeconds: open.practice ? 60 : 86400,
+        appealSeconds: open.practice ? 60 : 86400, appealRecords: true,
       };
       assertRules(open.rules, judges);
       const rulesValue = await rulesHash(open.rules, judges, await seal('secret', id, hidden.secret, hidden.secretNonce));
@@ -414,7 +414,8 @@ export class Contests {
       judgingHours: rules.judgingHours, jurySize: rules.jurySize ?? null, practice: open.practice ?? true,
       closesAt: submissionDeadline(open) ?? null, judgeCount: open.judges.length, groups: open.groups ?? [],
       appealUntil: hidden.appealUntil ?? null, appealSeconds: rules.appealSeconds ?? null,
-      task: started ? { text: open.v === 2 ? open.task.text : open.task, extension: open.taskExtension ?? null } : null,
+      task: started ? { text: open.v === 2 ? open.task.text : open.task, extension: open.taskExtension ?? null,
+        fileHash: open.v === 2 ? open.task.file : null } : null,
       draw: hidden.draw ? { height: hidden.draw.height, blockHash: hidden.draw.blockHash } : null,
       judgeBy: hidden.judgeBy ?? null,
       records: this.store.all('SELECT type, status, txid, height FROM records WHERE contest_id = ? ORDER BY id', id)
@@ -507,9 +508,11 @@ export class Contests {
           const same = (x) => x.entry === entry.id && x.criterion === i;
           const fix = hidden.corrections.find(same);
           const asked = hidden.appeals?.find(same);
+          const requestRecord = asked?.seal && this.store.get('SELECT status, txid, height FROM records WHERE subject = ?', asked.seal);
           return {
             before: c.before, final: c.final, given: given.map((s) => ({ value: s.values[i], reason: s.reasons[i] })),
             argument: fix?.argument ?? asked?.argument ?? null, answer: fix?.reason ?? null,
+            ...(requestRecord && { request: { ...appealData(asked), nonce: asked.nonce, seal: asked.seal, contestKey: contest.contestKey }, requestRecord }),
           };
         }),
       };
@@ -532,8 +535,16 @@ export class Contests {
         secret: hidden.secret, blockHash: hidden.draw.blockHash, judges: open.judges,
         entry: { id: entry.id, region: this.#author(entry.id).region }, assigned: hidden.draw.assignments[entry.id],
       });
-      hidden.appeals.push({ entry: entry.id, criterion, argument, judge, at: this.now() });
-      this.#save(contest, 'appeals');
+      const request = { entry: entry.id, criterion, argument, judge, at: this.now() };
+      const records = [];
+      if (open.rules.appealRecords) {
+        request.entrySeal = entry.seal;
+        request.nonce = randomHex();
+        request.seal = await seal('appeal-request', contest.id, appealData(request), request.nonce);
+        records.push(['REQUEST', request.seal, await createMemo('REQUEST', contest.id, { seal: request.seal }, hidden.hostKey)]);
+      }
+      hidden.appeals.push(request);
+      this.#save(contest, 'appeals', records);
     });
   }
 
@@ -587,7 +598,7 @@ export class Contests {
     const plain = appeals.length ? this.#compute(contest, []) : [];
     return {
       contest: id, title: open.title, stage, judge, name: person.name, criteria: open.criteria,
-      task: ['draft', 'preparing'].includes(stage) ? null : { text: open.task.text, extension: open.taskExtension },
+      task: ['draft', 'preparing'].includes(stage) ? null : { text: open.task.text, extension: open.taskExtension, fileHash: open.task.file },
       closesAt: open.closesAt, judgeBy: hidden.judgeBy ?? null,
       works: hidden.draw ? this.#worksOf(hidden, judge).map(about) : [],
       ballot: ballot ? {
@@ -697,6 +708,7 @@ export class Contests {
       authors: entries.map((e) => ({ entry: e.id, ...this.#author(e.id) })),
       draw: hidden.draw, ballots, unopened: this.#working(hidden).filter((j) => !ballots.some((b) => b.judge === j)),
       unanswered: this.#waitingAppeals(hidden).map(({ entry, criterion, argument }) => ({ entry, criterion, argument })),
+      ...(open.rules.appealRecords && { requests: hidden.appeals.map((request) => ({ entry: request.entry, ...appealData(request), nonce: request.nonce, seal: request.seal })) }),
       corrections: hidden.corrections, result: hidden.result,
     };
     // Asked from the chain again, so it does not depend on what the server stored.

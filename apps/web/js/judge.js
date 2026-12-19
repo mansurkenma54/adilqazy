@@ -5,7 +5,7 @@ import { api, getStatus } from './api.js';
 import { h } from './dom.js';
 import { pick, t, when } from './i18n.js';
 import { places } from './places.js';
-import { action, errorBox, field, fileView, icon, now, page } from './ui.js';
+import { action, errorBox, field, fileView, icon, now, page, taskAttachment } from './ui.js';
 
 const MAX = 7;
 const SCORES = 'sealscore-scores-';
@@ -155,6 +155,7 @@ export async function desk({ param: token, refresh, onLeave }) {
     }, t.sealing);
     box = now(t.jScoreTitle(state.works.length), t.jScoreText(when(state.judgeBy)));
     body = h('section.stack', h('h2', t.taskLabel), state.task && h('p.pre', pick(state.task.text)),
+      taskAttachment(state.task, () => api.task(state.contest)),
       h('h2', t.worksTitle), state.works.map((w) => workCard(token, state, w, saved, store)),
       hasKey && h('div.actions.sticky', sealButton, h('span.hint', t.sealHint)), error);
   } else if (state.stage === 'judging' && !state.ballot.opened) {

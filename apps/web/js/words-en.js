@@ -2,7 +2,7 @@ const many = (n, one, other) => `${n} ${n === 1 ? one : other}`;
 
 export const en = {
   // Frame
-  navOlympiads: 'Olympiads', navCheck: 'Check a file', navMine: 'My places', navCreate: 'Create olympiad',
+  navOlympiads: 'Overview', navCheck: 'Verify a file', navMine: 'My workspace', navCreate: 'Create olympiad',
   menu: 'Menu', language: 'Language', connecting: 'Connecting…',
   testnet: (tip) => `Zcash testnet, block ${tip.toLocaleString('en')}`, zcashDown: 'Zcash is not answering',
   sandboxStrip: "Sandbox: simulated blocks. Use the live testnet for real Zcash records.",
@@ -24,7 +24,7 @@ export const en = {
   rolesMany: { organiser: 'I organise', judge: 'I judge', participant: 'I take part' },
   recordTypes: {
     RULES: 'Rules and judges sealed', TASK: 'Task sealed', ENTRY: 'Work sealed', CLOSE: 'List of works sealed',
-    BALLOT: 'Judge’s scores sealed', APPEALS: "Appeal window opened", FIX: 'Appeal answered', RESULT: 'Result sealed',
+    BALLOT: 'Judge’s scores sealed', APPEALS: "Appeal window opened", REQUEST: 'Appeal request sealed', FIX: 'Appeal answered', RESULT: 'Result sealed',
   },
   recordStatus: { queued: 'In the queue', sending: 'Sending', sent: 'Waiting for a block' },
   inBlock: (n) => `Block ${n.toLocaleString('en')}`, openExplorer: 'Open the transaction in a block explorer',
@@ -33,16 +33,26 @@ export const en = {
   downloadFile: (ext) => `Download .${ext}`,
 
   // Home
-  heroTitle: "Fair judging. Verified results.",
-  heroLead: "Run olympiads with blind judging, tamper-evident scores and an audit trail on Zcash. Every participant can verify their own work and the final standings.",
+  heroKicker: 'Verifiable judging · Records & Verification',
+  heroTitle: "Every score leaves proof.",
+  heroLead: "Run olympiads with coded submissions, conflict-aware jury selection and independently verifiable results. Seal each stage with private Zcash records.",
   heroCreate: 'Create an olympiad', heroExample: 'See a finished one',
   proofTitle: "Live Zcash testnet proof", proofOpen: "Open verified results",
+  heroEvidence: 'Explore the completed testnet example with no account or wallet needed.',
+  proofChallengeTitle: 'Change one character. Break the proof.',
+  proofChallengeText: 'Try a real submission receipt from our completed testnet contest. Your browser checks the exact file bytes.',
+  proofChallengeReady: 'Ready to verify', proofChallengeHint: 'Choose the original or its edited copy.',
+  proofTransactions: 'Shielded transactions', proofTimeline: 'Inspect the recorded stages',
+  homeCheckHint: 'Validate a downloaded receipt and file locally.',
+  homeLiveHint: 'Run a bounded practice contest on the Zcash testnet.',
+  homeSandboxHint: 'Try the complete contest workflow in an instant sandbox.',
+  homeWorkspaceHint: 'Return to your organiser, judge or participant workspace.',
   continueTitle: 'Continue where you stopped', allPlaces: (n) => `All ${n} places`,
   howTitle: 'How it works',
   how: [
     ['The organiser sets the rules', 'Task, criteria and the list of judges. Each judge accepts a private link, and the browser makes their signing key. Rules and keys go to Zcash before the first work.'],
     ['A block draws the judges', 'Participants send files and get a receipt. After closing, a Zcash block nobody could predict decides who judges which work. Judges see only codes.'],
-    ['Scores are sealed, then shown', 'Every judge seals scores before seeing anyone else’s. Appeals go to another drawn judge. In the end, nine checks rerun in any browser.'],
+    ['Scores are sealed, then shown', 'Every judge seals scores before seeing anyone else’s. Appeals go to another drawn judge. The published audit checks the full result.'],
   ],
   listTitle: 'Olympiads on this site', noOlympiads: 'No public olympiads yet.', createFirst: 'Create the first one',
   closesAt: (time) => `Works until ${time}`, created: (time) => `Created ${time}`,
@@ -50,7 +60,7 @@ export const en = {
   limits: [
     'A seal shows that a file existed by a block. It does not show who wrote it or that the solution is right.',
     'Judges are as honest as people are. The record shows what each of them signed and when, so nobody can quietly change it later.',
-    'The server keeps names and files encrypted until the end. Publishing the result opens names, scores and reasons.',
+    'The server encrypts stored names and files and can read them while operating the contest. Publishing opens names, scores and reasons.',
   ],
 
   // Create
@@ -68,7 +78,7 @@ export const en = {
   criterionName: (n) => `Criterion ${n}`, criterionWeight: (n) => `Weight of criterion ${n}`, weight: (w) => `Weight ${w}`,
   addCriterion: 'Add a criterion', removeCriterion: (n) => `Remove criterion ${n}`,
   perEntryTitle: 'Judges for each work',
-  perEntry3: '3 judges', perEntry3Hint: 'Recommended. The middle score counts, so one unfair judge cannot move it.',
+  perEntry3: '3 judges', perEntry3Hint: 'Recommended. The median limits one dishonest score to the range of the other two.',
   perEntry5: '5 judges', perEntry5Hint: 'For big finals. Needs at least 7 judges from different schools.',
   perEntry1: '1 judge', perEntry1Hint: 'For a small olympiad. Appeals still go to a second judge.',
   groupsTitle: 'Conflicts of interest',
@@ -128,7 +138,7 @@ export const en = {
   recordsPublicHint: 'Everyone sees these. Records of single works and scores become visible after the end, so nobody can count works before.',
   rulesTitle: 'Rules', judgesInRegistry: 'Judges in the registry',
   rulesSealed: 'These rules were sealed in Zcash before the first work. The final check compares them with the record.',
-  privateTitle: 'Keep this page', privateText: 'The address of this page is your key to the olympiad. Anyone who has it can manage the olympiad. This browser remembers it in My places.',
+  privateTitle: 'Keep this page', privateText: 'The address of this page is your key to the olympiad. Anyone who has it can manage the olympiad. This browser remembers it in My workspace.',
   deleteDraft: 'Delete the draft', deleteConfirm: 'Delete the draft and all invitations?',
 
   // Judge
@@ -142,7 +152,7 @@ export const en = {
     'If a participant appeals, the appeal may go to you. You answer with a new score and a reason.',
   ],
   acceptButton: 'Accept and make my key', makingKey: 'Making the key…',
-  inviteDevice: 'Open this link on the device you will judge from. Then save a backup in My places.',
+  inviteDevice: 'Open this link on the device you will judge from. Then save a backup in My workspace.',
   judgePage: (name) => `Judge: ${name}`,
   noKeyTitle: 'This browser has no key for you', noKeyText: 'Your key was made in another browser. Restore it from the backup file to sign.',
   restoreButton: 'Restore from a backup',
@@ -183,10 +193,12 @@ export const en = {
   yourGroup: 'Group', yourGroupHint: 'Judges from your group will not get your work.', chooseGroup: 'Choose',
   agreeName: 'I agree that this name appears in the published result.',
   sendWork: 'Seal and send', taskFileButton: 'Task file', drawBlock: (n) => `The judges were drawn by block ${n.toLocaleString('en')}.`,
+  taskFileVerified: 'Attachment matches its published SHA-256 fingerprint.',
+  taskFileLegacy: 'This older attachment has no available fingerprint.',
 
   // Work
   workPage: 'Your work. Only you see this page.',
-  wSendingTitle: 'Your work is accepted', wSendingText: 'Its seal is going to Zcash. In 1–3 minutes it is in a block. You can close the page: the link is in My places.',
+  wSendingTitle: 'Your work is accepted', wSendingText: 'Its seal is going to Zcash. In 1–3 minutes it is in a block. You can close the page: the link is in My workspace.',
   wSealedTitle: 'Your work is sealed', wSealedText: (n) => `It is in Zcash block ${n.toLocaleString('en')}. Nobody can change it now without it showing. Save the receipt.`,
   wClosedTitle: 'Submissions are closed', wClosedText: 'A block will draw the judges in a few minutes.',
   wJudgingTitle: 'Judges are scoring', wJudgingText: (until) => `Your scores appear here when every judge has finished, by ${until}.`,
@@ -198,9 +210,15 @@ export const en = {
   yourAppeal: 'Your appeal:', answerLabel: 'Answer:', waitingAnswer: 'waiting for the judge.',
   appealOpen: 'Appeal this score', appealLabel: 'Why the score should change', appealHint: 'Point to the place in your work. Another judge reads it.',
   appealButton: 'Send the appeal',
+  appealReceiptConfirmed: (height) => `Appeal recorded in block ${height.toLocaleString('en')}.`,
+  appealReceiptPending: 'Appeal recorded locally. Waiting for confirmation.',
+  saveAppealReceipt: 'Save appeal receipt',
+  unansweredAppeals: 'Unanswered appeals',
+  unansweredVerified: 'Each listed request has a recorded commitment. No signed answer was published.',
+  unansweredLegacy: 'This earlier contest did not commit to every appeal request independently.',
   receiptTitle: 'Receipt', receiptText: 'The receipt and your file are enough to prove later that this exact file was sealed. Keep both.',
   sealLabel: 'Seal', fileHashLabel: 'Fingerprint of the file', txLabel: 'Transaction', saveReceipt: 'Save the receipt', checkFile: 'Check a file',
-  workPrivateText: 'The address of this page opens your scores and appeals. Do not share it. This browser remembers it in My places.',
+  workPrivateText: 'The address of this page opens your scores and appeals. Do not share it. This browser remembers it in My workspace.',
 
   // Check
   checkTitle: 'Check a file', checkLead: 'Is this the file that was sealed? Your browser compares them. The file is not sent anywhere.',
@@ -216,7 +234,7 @@ export const en = {
   checkMeansTitle: 'What a match means', checkMeans: 'The file existed in this form by that block. It does not show who wrote it or that it is correct.',
 
   // Me
-  meTitle: 'My places', meLead: 'Olympiads you organise, judge or take part in on this device.',
+  meTitle: 'My workspace', meLead: 'Olympiads you organise, judge or take part in on this device.',
   meEmptyTitle: 'Nothing here yet', meEmptyText: 'Create an olympiad, accept an invitation or send a work, and it appears here.',
   forget: (title) => `Forget ${title}`, forgetConfirm: 'Forget this place on this device? Without the link you cannot come back.',
   backupTitle: 'Backup', backupText: 'One file with your private links and, for judges, the signing key. Use it on another device or after clearing the browser. Keep it like a password.',
@@ -237,6 +255,7 @@ export const en = {
     scores: ['Scores are the ones the judges signed', 'A score was changed or hidden'],
     corrections: ['Every changed score has a signed reason', 'A correction was forged or hidden'],
     result: ['Places follow from the scores', 'Places do not follow from the scores'],
+    requests: ['All recorded appeals and their status are accounted for', 'An appeal request was added, changed or hidden'],
   },
   standingsTitle: 'Places', place: 'Place', who: 'Participant', total: 'Total', editedCopy: 'Changed copy',
   ownInResult: 'Your work is in this result, under your name.', ownMissing: 'Your sealed work is not in this result.',
@@ -303,6 +322,7 @@ export const en = {
   simulatedBlock: (n) => `Simulated block ${n.toLocaleString("en")}`,
   wSealedSimText: (n) => `Your file was sealed in simulated block ${n.toLocaleString("en")}. Save the receipt for this browser.`,
   errorTexts: {
+    'task-file-changed': 'The downloaded task file does not match its fingerprint. The file was blocked.',
     "public-practice-full": "All public testnet practice slots are in use. You can still verify the published example or use the sandbox.",
     "submission-deadline": "The sealed submission deadline has not arrived.",
     "appeals-open": "The appeal window is still open.",

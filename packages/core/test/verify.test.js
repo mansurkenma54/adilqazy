@@ -200,6 +200,11 @@ describe('receipt', () => {
     assert.equal((await verifyReceipt({ receipt: sim.receipt, file, records: sim.records })).reason, 'changed');
   });
 
+  it('rejects an altered fingerprint in an otherwise valid receipt', async () => {
+    const receipt = { ...sim.receipt, fileHash: '0'.repeat(64) };
+    assert.equal((await verifyReceipt({ receipt, file: sim.files[0], records: sim.records })).reason, 'changed');
+  });
+
   it('does not claim success before the record is on chain', async () => {
     const answer = await verifyReceipt({ receipt: sim.receipt, file: sim.files[0], records: [] });
     assert.equal(answer.reason, 'not-on-chain');

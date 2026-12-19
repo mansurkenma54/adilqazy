@@ -1,7 +1,8 @@
 # SealScore
 
-**Olympiad results that anyone can check.** Works are sealed in Zcash before judging, a future Zcash
-block picks the jury, judges score codes instead of names, and corrections stay next to the old score.
+**Every score leaves proof.** SealScore helps school and university olympiads publish independently
+verifiable results. Submissions are committed to Zcash before judging, a future block determines the jury,
+judges score coded works, and appeal decisions preserve the original scores.
 
 Category: **III. Records & Verification**. Built for Zcash Build Weekend Kazakhstan 2026.
 
@@ -9,6 +10,12 @@ Category: **III. Records & Verification**. Built for Zcash Build Weekend Kazakhs
 **Instant sandbox:** https://sealscore.vercel.app — run the whole workflow without waiting for blocks.
 **Independent verification:** `bash deploy/check.sh examples/testnet-olympiad.json` reads the real shielded
 records using the published viewing key.
+
+## Judge quickstart (under a minute)
+
+1. Open the [live testnet](https://168-107-88-143.sslip.io/) and try **Verify original**, then **Verify changed copy**. The browser checks the exact bytes against the same mined receipt.
+2. Open [verified results](https://168-107-88-143.sslip.io/#/example). Raise a score in the tamper panel and watch the verifier reject the altered copy. Restore the original.
+3. Inspect the [real transactions and independent verification instructions](PROOF.md), or run the [instant sandbox](https://sealscore.vercel.app/) for the full organizer, participant and judge workflow.
 
 ![SealScore dashboard with real testnet records](docs/design/new-home.jpg)
 
@@ -29,7 +36,7 @@ There are four roles, each with its own private link:
 1. **Organiser** writes the rules and the task. The draft is free and private. They invite judges with one-time
    links and press **Seal the rules and open**: the rules, the judge list and a hidden task go to Zcash.
 2. **Judge** opens the invitation. Their browser creates a signing key and keeps it; only the public key goes to
-   the server, so neither the organiser nor the server can sign for them.
+   the server. The delivered web application must be trusted, and the organizer registers judge identities and affiliations.
 3. **Participant** hands in a file. The browser computes its seal, Zcash keeps it, the participant keeps a receipt.
 4. **Anyone** can open the public page, and after the end recompute the whole olympiad.
 
@@ -41,7 +48,7 @@ What happens in between:
    and signs the hash of the exact file response they opened. Scores stay sealed until all assigned judges have
    sealed theirs, or the judging deadline arrives, then open together.
   The median counts, so one unfair judge out of three cannot pull a score past the other two.
-- **Appeal.** An on-chain commitment opens the appeal window. A drawn judge who has not seen the work answers
+- **Appeal.** An on-chain commitment opens the appeal window. New contests also seal every received request, issue a downloadable appeal receipt and verify that all recorded requests and their statuses appear in the published result. A drawn judge who has not seen the work answers
   with a new score and a reason. A normal olympiad allows at least 24 hours for appeals; a marked practice one
   allows at least 60 seconds. The old score stays. The organiser cannot publish early.
 - **Result.** The organiser publishes it, and the olympiad's viewing key with it.
@@ -59,8 +66,8 @@ Zcash is not used for payment here. It is where the contest commits to each step
 
 | What Zcash gives | How it is used |
 | --- | --- |
-| Shielded memos | Eight kinds of signed record: rules, task, works, closing, scores, appeal window, corrections, result. |
-| Privacy | While the contest runs, an outsider cannot read the records or learn how many works there are. On a transparent chain a record for every work would show their number and time. |
+| Shielded memos | Nine kinds of signed record in new contests: rules, task, works, closing, scores, appeal window, appeal requests, corrections, result. |
+| Privacy | Outsiders cannot read the encrypted memos while a contest runs. Public transaction timing and output counts remain observable, and the server has access to the work files. |
 | Viewing keys | Each contest has its own address. When it ends, its viewing key is published: everyone can read all its records, nobody can spend, and other contests stay closed. |
 | Block order | Shows that the rules came before the works and the scores after the draw. |
 | Block hash | The public randomness of the draw, unknown when submissions close. |
@@ -71,6 +78,21 @@ shielded transaction, 1 zatoshi for each record plus the network fee, and `z_lis
 The record format is described in [PROTOCOL.md](PROTOCOL.md). Transactions of a complete olympiad are
 listed in [PROOF.md](PROOF.md). The live server runs on the Zcash **testnet**. The Vercel copy runs an isolated
 sandbox and lets anyone verify the published testnet example, including an actual file and receipt.
+
+The integration follows the event's [Records & Verification](https://buildz.cash/#tracks) use cases, including proof of existence, commit-reveal and selective disclosure. It uses the [Memo Stones](https://appliedzcash.com/) and viewing-only access patterns with application-level signatures and verification.
+
+```mermaid
+flowchart LR
+    P[Participant browser] -->|File hash and salted commitment| S[SealScore API]
+    J[Judge browser] -->|Signed sealed ballot or correction| S
+    O[Organizer browser] -->|Rules, task and stage changes| S
+    S -->|Encrypted files and record queue| DB[(SQLite)]
+    S -->|Signed memos via JSON-RPC| W[Spending wallet]
+    W -->|Shielded testnet transactions| Z[(Zcash)]
+    Z -->|Published viewing key| V[Independent viewing wallet]
+    V --> C[Shared verifier in Node.js]
+    S -->|Opened bundle and records| B[Shared verifier in browser]
+```
 
 ## What is where
 
@@ -131,7 +153,7 @@ If `CREATE_CODE` is set in `.env`, creating an olympiad asks for that code, so s
 npm test                           # no Zcash needed
 ```
 
-Expected: `pass 84`, `fail 0`. The tests run whole olympiads through the HTTP API as separate people, check
+Expected: `pass 86`, `fail 0`. The tests run whole olympiads through the HTTP API as separate people, check
 that a judge's private key never reaches the server, and try 32 ways of cheating that must be caught, among
 them a false record signed with the real olympiad key, a crash while sending and a chain reorganisation.
 
@@ -162,7 +184,7 @@ By hand, in the sandbox or on the testnet:
    assigned file, score it and **Seal my scores**.
 6. On your work's page appeal one criterion. Expected: a drawn judge answers, the old and new score both stay.
 7. Wait for the sealed appeal window to end, then **Publish the result**. Expected: the public page says
-   *The result is confirmed* and *9 of 9 checks passed*.
+  *The result is confirmed* and *10 of 10 checks passed* for new contests. The earlier real testnet example has nine checks.
    Under **Test the check: change a copy** every button makes the same check fail and name what changed.
 
 Quick file-integrity check: open [Check a file on the live testnet site](https://168-107-88-143.sslip.io/#/check)
@@ -175,6 +197,8 @@ wallet, while the same sample on Vercel uses the published testnet records.
 - It runs on the Zcash testnet. Moving to the main network needs only other settings, but nobody has paid real fees for it yet.
 - The sandbox on Vercel simulates blocks in the visitor's browser and says so. Its olympiads are not on Zcash.
 - The browser check trusts our server to supply the records, block hash and block timestamps. `deploy/check.sh` obtains them with its own viewing wallet.
+- New contests verify recorded appeal requests. A request omitted before it is mined cannot be independently established. Save its receipt and wait for confirmation. Legacy results committed only answered corrections.
+- Task attachment downloads are checked against the published fingerprint. During judging, the server supplies that fingerprint and the task commitment can be independently recomputed from the final bundle.
 - The server knows whose work is whose and can read the files, because it has to show them to judges.
   Judges see only codes.
 - A judge's key lives in their browser. If they clear it without the backup file, they cannot sign any more.
@@ -193,7 +217,7 @@ Custom live contests use an organizer access code to protect the limited testnet
 quota is configurable with `PUBLIC_PRACTICE_LIMIT`; it is disabled by default when installing locally.
 Judges can also run the complete creation workflow instantly from https://sealscore.vercel.app, or run it locally.
 
-**[Demo video, 2:54, 1080p](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)): the problem,
+**[Demo video](docs/sealscore-demo.mp4)** ([English subtitles](docs/sealscore-demo.srt)): the problem,
 the idea, how an olympiad runs, why it needs Zcash shielded memos and viewing keys, the architecture, then the live
 testnet site, a tampering attempt that the verifier catches, a file check, and a real run of `deploy/check.sh`.
 
@@ -203,7 +227,7 @@ testnet site, a tampering attempt that the verifier catches, a file check, and a
 
 - Design decisions, code and texts were written with AI assistants, directed and checked by the team: Claude by
   Anthropic for the protocol and the app, Codex by OpenAI for an earlier look of the site and the logo.
-- Ready-made: zecd by zecrocks, Node.js, and Caddy on the server. All code in this repository is our own.
+- Ready-made: zecd by zecrocks, Node.js, Caddy on the server and Inter fonts. The application code is original team-directed, AI-assisted work.
 - The idea builds on earlier work: random juries in [Kleros](https://kleros.io) and sealed scores in
   [ChainJudge](https://github.com/SakthiQ/blockchain-project). New here is the whole path of an olympiad, with
   no tokens or stakes, and records that Zcash keeps private until the end.
@@ -214,8 +238,9 @@ testnet site, a tampering attempt that the verifier catches, a file check, and a
   sealed submission and appeal timing, a public testnet file/receipt demonstration, independent block-time checks,
   and the responsive workspace redesign using AI-assisted implementation.
 - Inter, distributed under the SIL Open Font License, is bundled in [apps/web/fonts](apps/web/fonts/OFL.txt).
-- All functionality in this prepared version was built before the official opening. No work in this version
-  is claimed as event-time work.
+- On December 19, the team added the independent appeal-request check and receipts, task-attachment verification,
+  receipt fingerprint validation and interactive proof-first English dashboard with AI-assisted implementation.
+  The Git history records the release changes and their dates.
 
 ## License
 

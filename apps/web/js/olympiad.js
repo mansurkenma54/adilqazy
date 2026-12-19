@@ -5,7 +5,7 @@ import { api, getStatus } from './api.js';
 import { h } from './dom.js';
 import { pick, t, when } from './i18n.js';
 import { fullLink, places } from './places.js';
-import { action, errorBox, field, fileView, icon, now, page, records, shareBox, stages } from './ui.js';
+import { action, errorBox, field, icon, now, page, records, shareBox, stages, taskAttachment } from './ui.js';
 
 const MAX_FILE = 4 * 1024 * 1024;
 
@@ -75,12 +75,7 @@ export async function olympiad({ param: id, go, refresh, onLeave }) {
     const { resultsView } = await import('./results.js');
     result = await resultsView(await api.results(id), { mine: myWork });
   }
-  let taskFile = null;
-  if (view.task?.extension) {
-    taskFile = h('div', h('button.button.small.quiet', { type: 'button', onclick: async () => {
-      taskFile.replaceChildren(fileView(await api.task(id), 'task'));
-    } }, icon('download'), t.taskFileButton));
-  }
+  const taskFile = taskAttachment(view.task, () => api.task(id));
 
   return page(
     h('div.page-head.stack.tight', h('p.eyebrow-role', icon('globe'), t.olympiadPage), h('h1', title),

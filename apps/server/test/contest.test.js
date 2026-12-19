@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { after, before, describe, it } from 'node:test';
-import { randomHex, utf8, verifyContest, verifyReceipt } from '../../../packages/core/src/index.js';
+import { randomHex, sha256, utf8, verifyAppealReceipt, verifyContest, verifyReceipt } from '../../../packages/core/src/index.js';
 import { createApp } from '../src/app.js';
 import { pack } from '../src/carried.js';
 import { SimulatedChain } from '../src/chain.js';
@@ -158,13 +158,63 @@ describe('an olympiad run by people', () => {
     const published = await people.call(`/api/olympiad/results?id=${people.id}`);
     const report = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h), blockTime: (h) => world.chain.blockTime(h) });
     assert.ok(report.ok, JSON.stringify(report.checks.filter((c) => !c.ok)));
-    assert.equal(report.checks.length, 9);
+    assert.equal(report.checks.length, 10);
     assert.equal(published.bundle.judges.length, 9);
     assert.equal(published.bundle.corrections.length, 1);
+    assert.equal(published.bundle.requests.length, 1);
+    const mine = await people.call('/api/entries/mine', { token: works[1].token });
+    assert.equal(mine.scores.criteria[1].requestRecord.status, 'mined');
+    assert.ok(await verifyAppealReceipt({ receipt: mine.scores.criteria[1].request, ...published }));
+    const missing = structuredClone(published);
+    missing.bundle.requests = [];
+    const changed = await verifyContest({ ...missing, blockHash: (h) => world.chain.blockHash(h), blockTime: (h) => world.chain.blockTime(h) });
+    assert.equal(changed.checks.find((c) => c.id === 'requests').ok, false);
     const tooEarly = await verifyContest({ ...published, blockHash: (h) => world.chain.blockHash(h),
       blockTime: async (h) => published.blockTimes[h] - (h === Math.max(...published.records.map((r) => r.height)) ? 86400 * 1000 : 0) });
     assert.equal(tooEarly.checks.find((c) => c.id === 'order').ok, false);
   });
+});
+
+it('detects omission of an unanswered appeal and exposes the committed attachment hash', async () => {
+  const world = newWorld();
+  const { server, base } = await serve(world);
+  try {
+    const people = new People(base);
+    const attachment = utf8('Official task attachment');
+    await people.create(DRAFT, attachment);
+    await people.invite(EIGHT);
+    await people.manage('start');
+    await world.settle();
+    const view = await people.call(`/api/olympiad?id=${people.id}`);
+    const task = await people.call(`/api/olympiad/task?id=${people.id}`);
+    assert.equal(view.task.fileHash, await sha256(attachment));
+    assert.equal(await sha256(Buffer.from(task.data, 'base64')), view.task.fileHash);
+    const mine = await people.submit('My answer');
+    await people.manage('close');
+    await world.settle();
+    await people.seal();
+    await world.settle();
+    await people.open();
+    await world.settle();
+    assert.equal((await people.manage()).stage, 'appeals');
+    await people.call('/api/appeals', { token: mine.token, body: { criterion: 0, text: 'Review my argument.' } });
+    await world.settle();
+    world.advanceTo(world.now() + 49 * 60 * 60 * 1000);
+    await people.manage('finish');
+    await world.settle();
+    const published = await people.call(`/api/olympiad/results?id=${people.id}`);
+    const verify = (data) => verifyContest({ ...data, blockHash: (h) => world.chain.blockHash(h), blockTime: (h) => world.chain.blockTime(h) });
+    assert.ok((await verify(published)).ok);
+    assert.equal(published.bundle.unanswered.length, 1);
+    const omitted = structuredClone(published);
+    omitted.bundle.unanswered = [];
+    assert.equal((await verify(omitted)).checks.find((c) => c.id === 'requests').ok, false);
+    const forged = structuredClone(published);
+    forged.bundle.requests[0].argument = 'A different argument';
+    assert.equal((await verify(forged)).checks.find((c) => c.id === 'requests').ok, false);
+  } finally {
+    server.close();
+  }
 });
 
 it('runs a practice olympiad with assistants, marked as practice in the sealed rules', async () => {

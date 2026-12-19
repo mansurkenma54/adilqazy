@@ -37,6 +37,7 @@ export function assertRules(rules, judges) {
     need(rules.closesAt === null || whole(rules.closesAt, 1, Number.MAX_SAFE_INTEGER), 'submission deadline');
     need(whole(rules.appealSeconds, rules.practice === true ? 60 : 86400, 7 * 86400), 'appeal window');
   }
+  if ('appealRecords' in rules) need(rules.appealRecords === true && Boolean(rules.appealSeconds), 'appeal records need a sealed appeal window');
   need(rules.criteria.length && rules.criteria.every((c) => whole(c.weight, 1, 1000)), 'criteria');
   need(new Set(judges.map((j) => j.id)).size === judges.length
     && new Set(judges.map((j) => j.publicKey)).size === judges.length, 'every judge needs their own id and key');

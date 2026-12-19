@@ -12,6 +12,8 @@ SealScore is a testnet prototype and has had no independent review.
 | The organiser closes submissions or appeals early | New contests seal the submission deadline and appeal duration in the rules. The server enforces them, and the independent verifier checks the close and result block timestamps. |
 | The organiser hides a judge's scores and says they were never opened | Not prevented. The seal shows that the judge voted, and the result names them, so they can object. |
 | The organiser hides a work or a correction | The published viewing key shows every record, so `deploy/check.sh` notices. The page on our site alone does not prove this, because its records come from our server. |
+| The organiser hides an accepted appeal | New contests commit every accepted request and verify the complete request list and answer status. Participants can save an appeal receipt. A request that never reaches the chain cannot be proven by the verifier; earlier contests did not record requests separately. |
+| The server substitutes a task attachment | The browser compares the exact response bytes with the announced SHA-256 hash before offering the file. The published task commitment binds the announced hash. During the contest the announcement is served by the application. |
 | The organiser chooses a convenient draw | The secret is sealed before the works, and the block comes after closing. Starting over would leave the abandoned olympiad's receipts with the participants. |
 | A miner influences the draw | They do not know the secret, so they cannot tell which block helps them. An organiser who is also a miner could discard blocks at the cost of the reward. |
 | A judge copies others' scores | They are sealed until every judge has sealed theirs. |
@@ -26,7 +28,7 @@ SealScore is a testnet prototype and has had no independent review.
 
 | | During the olympiad | After it |
 | --- | --- | --- |
-| Outsiders | Rules, task, the judges' list, and after closing the draw block. The number of works is not shown; only the limit of 300 can be noticed. | All published data: names, works' hashes, every opened score, reason and appeal. Not the files, keys or unopened scores |
+| Outsiders | Rules, task, the judges' list, and after closing the draw block. The application hides the number of works; transaction timing and counts may still reveal metadata. | All published data: names, works' hashes, every opened score, reason and appeal. Files, signing keys and unopened scores remain private. |
 | Participant | Their own work and receipt, later their own scores | Everything except others' files |
 | Judge | The assigned works under codes, the task | The same as outsiders |
 | Organiser | The number of works, which judges accepted and sealed; not the scores until they are opened | Everything published |
@@ -47,7 +49,7 @@ and may publish a code instead of a name.
 - Files, names and hidden olympiad data (draw secret, task nonce, scores, keys of practice judges) are encrypted in the database with AES-256-GCM. Hashes, seals,
   file types and the signed records are not encrypted. The key is in `app.env`, so this protects a copied database, not a fully compromised server.
 - Organiser, judge and participant each get a random private link. The server stores only the SHA-256 of the token.
-  The browser remembers the links in *My places* (localStorage) and can save them to a backup file.
+  The browser remembers the links in *My workspace* (localStorage) and can save them to a backup file.
 - A judge's signing key (ECDSA P-256) is stored in their browser next to the link. Lose both without the backup file
   and the judge cannot sign any more. Nobody can recover it for them, by design.
 - Judges trust the web application code delivered by the server. A compromised origin can serve malicious JavaScript.

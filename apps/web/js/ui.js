@@ -2,6 +2,7 @@
 
 import { h } from './dom.js';
 import { errorText, t, when } from './i18n.js';
+import { sha256 } from '/core/index.js';
 
 const paths = {
   menu: 'M3 6h18M3 12h18M3 18h18', close: 'M6 6l12 12M6 18L18 6',
@@ -132,6 +133,23 @@ export function fileView({ extension, data }, name) {
   const link = h('a.button.small.quiet', { href: url, download: `${name}.${extension}` }, icon('download'), t.downloadFile(extension));
   if (extension !== 'txt' && extension !== 'md') return link;
   return h('div.stack.tight', h('pre.work-text', new TextDecoder().decode(bytes)), link);
+}
+
+/** Check the exact bytes of a task attachment before offering them to participants or judges. */
+export function taskAttachment(task, fetchFile) {
+  if (!task?.extension) return null;
+  const button = h('button.button.small.quiet', { type: 'button' }, icon('download'), t.taskFileButton);
+  const error = errorBox();
+  const preview = h('div.stack.tight');
+  button.onclick = action(button, error, async () => {
+    preview.replaceChildren();
+    const file = await fetchFile();
+    const bytes = Uint8Array.from(atob(file.data), (c) => c.charCodeAt(0));
+    if (task.fileHash && await sha256(bytes) !== task.fileHash) throw new Error('task-file-changed');
+    preview.replaceChildren(h(`p.state${task.fileHash ? '.good' : '.warn'}`, icon(task.fileHash ? 'check' : 'alert'),
+      task.fileHash ? t.taskFileVerified : t.taskFileLegacy), fileView(file, 'task'));
+  });
+  return h('div.stack.tight', button, error, preview);
 }
 
 export const loading = () => h('p.loading', { role: 'status' }, icon('time'), t.loading);
