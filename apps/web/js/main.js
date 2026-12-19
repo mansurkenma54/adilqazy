@@ -60,7 +60,7 @@ function header(name) {
   }, () => { if (network.isConnected) network.replaceChildren(t.serverDown); });
   document.getElementById('foot').replaceChildren(h('div.wrap.foot-row',
     h('p', h('strong', 'SealScore'), ' ', t.foot),
-    h('p', h('a', { href: 'https://github.com/mansurkenma54/adilqazy', rel: 'noopener' }, t.source))));
+    h('p', h('a', { href: 'https://github.com/mansurkenma54/sealscore', rel: 'noopener' }, t.source))));
 }
 
 const editing = () => (main.contains(document.activeElement) && document.activeElement.matches('input, textarea, select'))

@@ -110,6 +110,11 @@ flowchart LR
 **To try the app without Zcash** you need only [Node.js 24](https://nodejs.org). There are no packages to
 install: the project has no dependencies.
 
+```bash
+git clone https://github.com/mansurkenma54/sealscore.git && cd sealscore
+npm run simulate                   # the sandbox at http://127.0.0.1:3000
+```
+
 **To use the Zcash testnet** you also need Linux (or WSL) on x86-64 and zecd 0.11.0-rc1:
 
 ```bash

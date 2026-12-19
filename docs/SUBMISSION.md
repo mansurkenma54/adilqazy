@@ -6,7 +6,7 @@ Everything needed for the Zcash Build Weekend Kazakhstan 2026 form at https://bu
 | --- | --- |
 | Project | SealScore: olympiad results anyone can check |
 | Category | III. Records & Verification |
-| GitHub repository | https://github.com/mansurkenma54/adilqazy |
+| GitHub repository | https://github.com/mansurkenma54/sealscore |
 | Commit | the full hash of the final commit on `main` (`git rev-parse HEAD`) |
 | Demo video | [docs/sealscore-demo.mp4](sealscore-demo.mp4), 2:44, 14 MB, English narration, music and sound generated in code, and [subtitles](sealscore-demo.srt) |
 | Telegram demo post | posted in https://t.me/zcashkz/595, link to that message |
@@ -25,7 +25,7 @@ Everything needed for the Zcash Build Weekend Kazakhstan 2026 form at https://bu
 > Real run on testnet: 22 records, 8 transactions, blocks 4,761,390 – 4,761,412.
 >
 > Live: https://168-107-88-143.sslip.io
-> GitHub: https://github.com/mansurkenma54/adilqazy
+> GitHub: https://github.com/mansurkenma54/sealscore
 > Category III: Records & Verification
 
 ## What a judge can verify in a minute
